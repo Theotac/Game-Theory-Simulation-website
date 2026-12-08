@@ -3,10 +3,12 @@
 By **Theodor Tichy**. A Streamlit app about Robert Axelrod's Prisoner's Dilemma
 tournaments, in the same style as [Can you beat the market?](https://beatthemarket.streamlit.app).
 
+**Running locally:** [http://localhost:8501](http://localhost:8501)
+
 In 1980 Robert Axelrod invited game theorists to send in programs that would play
 the repeated Prisoner's Dilemma against each other. The shortest one, Tit for Tat,
 won, although it never scores more than the player it faces. The app replays such a
-tournament, lets you play against the strategies, design your own and watch them evolve.
+tournament, lets you watch any two strategies play, play against them yourself and watch them evolve.
 
 Every number is computed when the page opens: nothing is copied from the original
 tournaments, and every sentence that states a result is written from the computed values.
@@ -54,6 +56,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+The site then opens at [http://localhost:8501](http://localhost:8501).
 
 Tests: `pip install -r requirements-dev.txt`, then `pytest`.
 
