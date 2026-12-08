@@ -16,19 +16,12 @@ AXELROD = [
     st.Page("app_pages/evolution.py", title="Evolution"),
     st.Page("app_pages/theory_hub.py", title="Theory and imperfect monitoring", url_path="theory"),
 ]
-COLLUSION = [
-    st.Page("app_pages/algorithmic_collusion/question.py", title="The question", url_path="collusion"),
-    st.Page("app_pages/algorithmic_collusion/model.py", title="Market and learning", url_path="collusion-model"),
-    st.Page("app_pages/algorithmic_collusion/lab.py", title="Simulation lab", url_path="collusion-lab"),
-    st.Page("app_pages/algorithmic_collusion/experiment.py", title="Experiment", url_path="collusion-experiment"),
-    st.Page("app_pages/algorithmic_collusion/designed.py", title="Learned vs designed", url_path="collusion-designed"),
-]
 HIDDEN = [st.Page(legal.legal, title="Legal", url_path="legal", visibility="hidden")]
 
-page = st.navigation({"Axelrod tournament": AXELROD, "Algorithmic collusion": COLLUSION, "": HIDDEN},
+page = st.navigation({"Axelrod tournament": AXELROD, "": HIDDEN},
                      position="sidebar", expanded=True)
 try:
     page.run()
 except layout.PageEnd:
     pass
-layout.footer({p.url_path: p for p in AXELROD + COLLUSION + HIDDEN})
+layout.footer({p.url_path: p for p in AXELROD + HIDDEN})

@@ -7,7 +7,7 @@ import streamlit as st
 
 from src import charts, engine, state
 from src.layout import end_page, ordinal
-from src.strategies import BY_NAME, NAMES, NICE
+from src.strategies import BY_NAME, CLASSIC_KIND, FIRST, FRESH, NAMES, NEW, NICE, ORIGINAL, SECOND
 
 COLUMNS = 3
 K = state.KEEP
@@ -25,14 +25,18 @@ st.space("small")
 left, right = st.columns([3, 2], gap="large")
 
 with left:
-    with st.container(horizontal=True, vertical_alignment="center"):
+    with st.container(horizontal=True, vertical_alignment="center", gap="small"):
         st.markdown("**Players**", width="stretch")
         st.button("All", type="tertiary", on_click=pick, args=(NAMES,))
-        st.button("Nice only", type="tertiary", on_click=pick, args=(NICE,))
+        st.button("Originals", type="tertiary", on_click=pick, args=(ORIGINAL,))
+        st.button("New", type="tertiary", on_click=pick, args=(FRESH,))
+        st.button("Nice", type="tertiary", on_click=pick, args=(NICE,))
         st.button("None", type="tertiary", on_click=pick, args=([],))
-    grid = st.columns(COLUMNS)
-    for k, name in enumerate(NAMES):
-        grid[k % COLUMNS].checkbox(name, key=state.PICK + name, help=BY_NAME[name].tagline)
+    for title, origins in (("Axelrod's entries", (FIRST, SECOND)), ("Classics", (CLASSIC_KIND,)), ("New", (NEW,))):
+        st.caption(title)
+        grid = st.columns(COLUMNS)
+        for k, name in enumerate(n for n in NAMES if BY_NAME[n].origin in origins):
+            grid[k % COLUMNS].checkbox(name, key=state.PICK + name, help=BY_NAME[name].tagline)
 
 with right, st.container(border=True, key="card_rules"):
     st.markdown("**Rules**")
@@ -47,10 +51,10 @@ with right, st.container(border=True, key="card_rules"):
     b.slider("Misread signals", 0, 20, key=K + "error", format="%d %%", help="A machine misreads the other's move.")
     with st.expander("Payoffs"):
         a, b = st.columns(2)
-        a.number_input("T", step=0.5, key=K + "T", help="You defect, they cooperate")
-        b.number_input("R", step=0.5, key=K + "R", help="Both cooperate")
-        a.number_input("P", step=0.5, key=K + "P", help="Both defect")
-        b.number_input("S", step=0.5, key=K + "S", help="You cooperate, they defect")
+        a.number_input("T", step=0.5, key=K + "T", help="Temptation to defect")
+        b.number_input("R", step=0.5, key=K + "R", help="Reward for mutual cooperation")
+        a.number_input("P", step=0.5, key=K + "P", help="Punishment for mutual defection")
+        b.number_input("S", step=0.5, key=K + "S", help="Sucker's payoff")
     problems = state.payoffs().problems()
     for problem in problems:
         st.error(problem)

@@ -14,5 +14,7 @@ if st.session_state["keep_hub"] is None:
 choice = st.segmented_control("Part", list(PARTS), key="keep_hub", label_visibility="collapsed")
 st.space("small")
 
-path = HERE / PARTS[choice or "Theory"]
-exec(compile(path.read_text(), str(path), "exec"), {"__name__": "__main__", "__file__": str(path)})
+part = choice or "Theory"
+path = HERE / PARTS[part]
+with st.container(key="part_" + part.split()[0].lower()):
+    exec(compile(path.read_text(), str(path), "exec"), {"__name__": "__main__", "__file__": str(path)})

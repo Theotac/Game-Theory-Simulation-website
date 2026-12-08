@@ -14,8 +14,8 @@ f = "{:g}".format
 
 
 section("01", "The dilemma", "dilemma")
-st.markdown(f"Temptation **T** = {f(T)}, reward **R** = {f(R)}, punishment **P** = {f(P)}, sucker **S** = {f(S)}.")
-st.latex(r"T > R > P > S \qquad \text{and} \qquad 2R > T + S")
+st.html(charts.payoff_matrix(T, R, P, S))
+st.latex(r"T > R > P > S, \qquad R > \frac{T + S}{2}")
 st.caption("Defecting is dominant, so one round ends in (D, D). Steady cooperation beats taking turns.")
 
 section("02", "A known last round", "backward")

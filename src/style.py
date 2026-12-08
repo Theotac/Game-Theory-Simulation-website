@@ -79,6 +79,11 @@ h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.02em; }}
 .stButton button:focus-visible {{ outline: 2px dashed {accent}; outline-offset: 3px; }}
 .stButton button[kind='primary']:active::after {{ content: ''; position: absolute; inset: -6px;
   border: 2px solid {accent}; animation: ping .35s ease-out forwards; pointer-events: none; }}
+[data-testid='stBaseButton-tertiary'] {{ box-shadow: none !important; text-transform: none !important;
+  letter-spacing: 0 !important; transform: none; }}
+[data-testid='stBaseButton-tertiary']:hover {{ text-decoration: underline; transform: none !important;
+  box-shadow: none !important; }}
+[data-testid='stBaseButton-tertiary']:active {{ transform: scale(.94) !important; box-shadow: none !important; }}
 @keyframes ping {{ from {{ opacity: 1; transform: scale(.9); }} to {{ opacity: 0; transform: scale(1.15); }} }}
 
 [data-testid='stButtonGroup'] button {{ transition: transform .08s {press}, background-color .12s; }}
@@ -93,8 +98,41 @@ h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.02em; }}
 [data-testid='stSlider'] [role='slider']:active {{ transform: scale(1.35); }}
 [data-testid='stSelectbox'] > div > div {{ transition: box-shadow .12s; }}
 [data-testid='stSelectbox'] > div > div:hover {{ box-shadow: 3px 3px 0 {ink}; }}
-[data-testid='stExpander'] summary {{ transition: background-color .12s, padding-left .12s; }}
+[data-testid='stExpander'] details {{ transition: box-shadow .2s {press}, transform .2s {press}; }}
+[data-testid='stExpander'] details[open] {{ box-shadow: 5px 5px 0 {ink}; transform: translate(-2px, -2px); }}
+[data-testid='stExpander'] summary {{ transition: background-color .12s, padding-left .15s {press}; }}
 [data-testid='stExpander'] summary:hover {{ background-color: {p['surface_alt']}; padding-left: 1.2rem; }}
+[data-testid='stExpander'] summary:active {{ transform: scale(.985); }}
+[data-testid='stExpander'] details[open] > summary {{ background-color: {p['surface_alt']};
+  border-bottom: 2px dashed {ink}; }}
+[data-testid='stExpander'] details[open] > summary [data-testid='stIconMaterial'] {{
+  display: inline-block; animation: flip .35s {press} both; color: {accent}; }}
+@keyframes flip {{ from {{ transform: rotate(-90deg) scale(.6); }} to {{ transform: none; }} }}
+[data-testid='stExpanderDetails'] {{ animation: unfold .6s steps(10, end) both; transform-origin: top; }}
+[data-testid='stExpanderDetails'] > div > * {{ animation: rise .5s {press} both; }}
+[data-testid='stExpanderDetails'] > div > *:nth-child(2) {{ animation-delay: .08s; }}
+[data-testid='stExpanderDetails'] > div > *:nth-child(3) {{ animation-delay: .16s; }}
+[data-testid='stExpanderDetails'] > div > *:nth-child(n+4) {{ animation-delay: .24s; }}
+@keyframes unfold {{ from {{ clip-path: inset(0 0 100% 0); }} to {{ clip-path: inset(0 0 0 0); }} }}
+@keyframes rise {{ from {{ opacity: 0; transform: translateY(10px); }} to {{ opacity: 1; transform: none; }} }}
+
+[data-testid='stTabPanel'], div[class*='st-key-part_'] {{ animation: rise .4s {press} both; }}
+[data-testid='stTab'] {{ transition: transform .1s {press}, color .15s; }}
+[data-testid='stTab']:hover {{ transform: translateY(-2px); }}
+[data-testid='stTab']:active {{ transform: translateY(1px) scale(.95); }}
+[data-baseweb='popover'] > div {{ animation: drop .22s {press} both; transform-origin: top center; }}
+@keyframes drop {{ from {{ opacity: 0; transform: scaleY(.4) translateY(-6px); }}
+  to {{ opacity: 1; transform: none; }} }}
+[data-baseweb='popover'] li {{ animation: rise .25s {press} both; }}
+[data-baseweb='popover'] li:nth-child(2) {{ animation-delay: .02s; }}
+[data-baseweb='popover'] li:nth-child(3) {{ animation-delay: .04s; }}
+[data-baseweb='popover'] li:nth-child(4) {{ animation-delay: .06s; }}
+[data-baseweb='popover'] li:nth-child(5) {{ animation-delay: .08s; }}
+[data-baseweb='popover'] li:nth-child(n+6) {{ animation-delay: .1s; }}
+[data-baseweb='popover'] li:hover {{ padding-left: 1.1rem !important; transition: padding-left .1s; }}
+[data-testid='stTooltipContent'] {{ animation: rise .18s {press} both; }}
+[data-testid='stMainBlockContainer'] {{ animation: boot .45s steps(6, end) both; }}
+@keyframes boot {{ from {{ opacity: 0; clip-path: inset(0 0 100% 0); }} to {{ opacity: 1; clip-path: inset(0 0 0 0); }} }}
 [data-testid='stPageLink'] a, [data-testid='stPageLink-NavLink'] {{ transition: transform .1s {press}; }}
 [data-testid='stPageLink'] a:hover {{ transform: translateX(4px); }}
 [data-testid='stPageLink'] a:active {{ transform: translateX(6px) scale(.97); }}

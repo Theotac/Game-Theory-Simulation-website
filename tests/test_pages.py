@@ -1,8 +1,7 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 
-PAGES = ["app_pages/algorithmic_collusion/question.py", "app_pages/algorithmic_collusion/model.py", "app_pages/algorithmic_collusion/lab.py", "app_pages/algorithmic_collusion/experiment.py", "app_pages/algorithmic_collusion/designed.py",
-         "app_pages/home.py", "app_pages/machines.py", "app_pages/tournament.py", "app_pages/evolution.py",
+PAGES = ["app_pages/home.py", "app_pages/machines.py", "app_pages/tournament.py", "app_pages/evolution.py",
          "app_pages/theory_hub.py"]
 HUB = "app_pages/theory_hub.py"
 

@@ -18,35 +18,10 @@ tournaments, and every sentence that states a result is written from the compute
 | Page | What it shows |
 |---|---|
 | **The tournament** (Home) | Tit for Tat against Always Defect, the payoff matrix, strategies as machines, the replayed tournament, the winners' traits, evolution, and a teaser for noisy signals. |
-| **The machines** | All 12 strategies drawn as Moore machines, and the eventual cycle of any two deterministic machines. |
+| **The machines** | 19 strategies drawn as Moore machines, in three groups: Axelrod's original entries that are exactly finite machines (Tit for Tat, Friedman's Grudger, Joss, Grofman, Davis, Random; Tit for Two Tats and Tester from the second tournament), textbook classics, and new ones made for this site (Handshake, Escalator, Contrarian, Mood Swing). Plus the eventual cycle of any two deterministic machines. |
 | **Run a tournament** | Pick machines; set the game length, trembles, misread signals and payoffs. Leaderboard, a **head to head** of any two machines (every round as a C/D tape with a slow round-by-round replay, the CC/CD/DC/DD mix and the running score), and the heat map of every duel. |
 | **Evolution** | Axelrod's ecological tournament (replicator dynamics) with the machines and rules of the tournament page. |
 | **Theory and imperfect monitoring** | Three parts. *Theory*: the dilemma, backward induction, the shadow of the future, the folk theorem, machine complexity, replicator dynamics. *Imperfect monitoring*: the joint-state Markov chain, Tit for Tat's echo, tournaments under noise, Green–Porter trigger strategies, Grim's beliefs under private signals. *Play*: play a hidden machine yourself. |
-
-## Algorithmic collusion
-
-A second section of the site (its own sidebar group, code in `app_pages/algorithmic_collusion/` and
-`src/collusion/`) studies a thesis question: **how does delayed or incomplete observation of rivals'
-prices change the punishments that learning pricing algorithms develop, and does cooperation stay stable?**
-
-| Page | What it shows |
-|---|---|
-| **The question** | Research question, approach, hypothesis (a stale price keeps a punishment going longer than it should), policy relevance, headline results. |
-| **Market and learning** | Calvano et al. (2020): logit demand, Bertrand–Nash and monopoly prices, the 15-price grid, Q-learning with decaying exploration, the two frictions, and how punishments are measured. |
-| **Simulation lab** | Train 10–40 pairs of algorithms live with a chosen delay d and observation probability ρ: learning curve, impulse response, profit gain, price-war length, one learned strategy as a map. |
-| **Experiment** | Precomputed: 100 sessions for each of 7 treatments (baseline; d = 1, 2, 3; ρ = 75 %, 50 %, 25 %) with Calvano et al.'s parameters. Profit gains, price-war lengths and deviation gains with bootstrap 95 % intervals, impulse responses, caveats. |
-| **Learned vs designed** | Tit for Tat, Generous and Contrite Tit for Tat, Win-Stay Lose-Shift and Grudger under the same frictions, next to the learned algorithms; Axelrod's norms and metanorms. |
-
-The model: firm i's state is (own last price, rival's price as last seen), where the rival's price arrives
-d periods late and is seen only with probability ρ per period (otherwise the last view is kept). With
-d = 0 and ρ = 1 it is exactly Calvano et al.'s model. `src/collusion/learning.py` trains many sessions
-at once with NumPy (about 55 µs per period for 100 sessions).
-
-To recreate the experiment data (`data/collusion_experiment.json`):
-
-```bash
-python tools/run_experiment.py     # 7 treatments in parallel
-```
 
 ## How to run it
 

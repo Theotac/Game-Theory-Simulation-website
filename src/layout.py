@@ -70,11 +70,10 @@ FOOTER_LINKS = [("legal", "Legal & privacy")]
 def footer(pages: dict) -> None:
     st.divider()
     st.caption(
-        "**University project – UZH.** For learning purposes only. *Axelrod tournament:* after Robert Axelrod's "
+        "**University project – UZH.** For learning purposes only. After Robert Axelrod's "
         "computer tournaments of 1980 and *The Evolution of Cooperation* (1984); every strategy is a Moore "
         "machine and every score is computed exactly, nothing is copied from the original tournaments. "
-        "*Algorithmic collusion:* Q-learning simulations after Calvano, Calzolari, Denicolò and Pastorello "
-        "(2020), extended with delayed and partial observation. Nothing you enter is saved."
+        "Nothing you enter is saved."
     )
     st.caption(f"© 2026 {AUTHORS}. All rights reserved.")
     with st.container(horizontal=True, gap="small"):

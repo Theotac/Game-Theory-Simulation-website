@@ -4,7 +4,7 @@ import streamlit as st
 
 from src import charts, engine, state
 from src.layout import section
-from src.strategies import BY_NAME, NAMES, minimise
+from src.strategies import BY_NAME, CLASSIC_KIND, FIRST, NAMES, NEW, SECOND, minimise
 
 st.title("The machines")
 st.caption("Green states cooperate, red ones defect. Arrows: what the machine saw.")
@@ -12,18 +12,33 @@ st.space("small")
 
 st.latex(r"M = (Q,\; q_0,\; \lambda: Q \to \{C, D\},\; \delta: Q \times \{C, D\} \to Q)")
 
-st.space("medium")
+GROUPS = [
+    ("Axelrod's original entries", [FIRST, SECOND],
+     "Entries of the 1980 tournaments that are exactly finite machines. Most of the others (Shubik's growing "
+     "punishments, Nydegger's 64-state lookup table, statistical tests for randomness) are not."),
+    ("Textbook classics", [CLASSIC_KIND], None),
+    ("New: made for this site", [NEW], None),
+]
 COLUMNS = 3
-for start in range(0, len(NAMES), COLUMNS):
-    for column, name in zip(st.columns(COLUMNS, gap="medium"), NAMES[start:start + COLUMNS]):
-        info = BY_NAME[name]
-        with column, st.container(border=True, height="stretch", key=f"card_machine_{info.short}"):
-            st.markdown(f"**{name}** · `{info.short}`")
-            charts.machine(info.machine)
-            st.caption(info.tagline)
-            kind = "deterministic" if info.machine.deterministic else "random transitions"
-            st.caption(f"{minimise(info.machine).size} state{'s' if info.machine.size > 1 else ''} · {kind}"
-                       + (" · nice" if info.nice else ""))
+for title, origins, note in GROUPS:
+    st.space("medium")
+    st.subheader(title, anchor=False)
+    if note:
+        st.caption(note)
+    names = [n for n in NAMES if BY_NAME[n].origin in origins]
+    for start in range(0, len(names), COLUMNS):
+        for column, name in zip(st.columns(COLUMNS, gap="medium"), names[start:start + COLUMNS]):
+            info = BY_NAME[name]
+            with column, st.container(border=True, height="stretch", key=f"card_machine_{info.short}"):
+                st.markdown(f"**{name}** · `{info.short}`")
+                charts.machine(info.machine)
+                st.caption(info.tagline)
+                with st.expander("More"):
+                    st.caption(info.description)
+                kind = "deterministic" if info.machine.deterministic else "random transitions"
+                size = minimise(info.machine).size
+                st.caption(f"{info.origin} · {size} state{'s' if size > 1 else ''} · {kind}"
+                           + (" · nice" if info.nice else ""))
 
 st.space("large")
 section("", "Two machines, one cycle", "cycle")

@@ -89,7 +89,7 @@ with left:
         st.button("Cooperate", type="primary", on_click=play, args=("C",), disabled=over,
                   icon=":material/handshake:")
         st.button("Defect", on_click=play, args=("D",), disabled=over, icon=":material/swords:")
-    st.caption("Both cooperate: 3 each · both defect: 1 each · one defects: 5 for the defector, 0 for the other.")
+    st.caption("R = 3 reward · T = 5 temptation · S = 0 sucker's payoff · P = 1 punishment")
     if error > 0:
         st.caption(f"Signal error {pct(error)}: every move, yours too, is misread with this probability.")
 

@@ -265,3 +265,41 @@ def outcome_mix(moves_a: list[str], moves_b: list[str]) -> go.Figure:
     _layout(fig, height=70)
     fig.update_layout(margin=dict(l=0, r=0, t=0, b=0))
     return fig
+
+
+def payoff_matrix(T: float = 5, R: float = 3, P: float = 1, S: float = 0) -> str:
+    """The Prisoner's Dilemma in Axelrod's notation (The Complexity of Cooperation, 1997)."""
+    p = palette()
+    f = "{:g}".format
+    ink, muted = p["border"], p["muted"]
+    cell = (f"border:2px solid {ink};padding:14px 10px;text-align:center;vertical-align:middle;"
+            f"font-family:{MONO};width:42%;")
+    head = f"font:600 12px {MONO};color:{p['text']};padding:6px;text-align:center;"
+    side = f"font:600 12px {MONO};color:{p['text']};padding:6px 10px 6px 0;text-align:right;white-space:nowrap;"
+
+    def box(a: str, x: float, b: str, y: float, note: str, tint: str) -> str:
+        return (f"<td style='{cell}background:{tint}'>"
+                f"<div style='font-size:17px;font-weight:600;color:{p['text']}'>"
+                f"<i>{a}</i>&nbsp;=&nbsp;{f(x)}, <i>{b}</i>&nbsp;=&nbsp;{f(y)}</div>"
+                f"<div style='font-size:11px;color:{muted};margin-top:6px;line-height:1.35'>{note}</div></td>")
+
+    good = "rgba(79,122,58,0.16)"
+    bad = "rgba(168,50,30,0.14)"
+    mixed = "rgba(200,150,46,0.14)"
+    return (
+        f"<table style='border-collapse:collapse;width:100%;color:{p['text']}'>"
+        f"<tr><td></td><td></td><td colspan='2' style='{head}letter-spacing:.08em;text-transform:uppercase'>"
+        f"Column Player</td></tr>"
+        f"<tr><td></td><td></td><td style='{head}'>Cooperate</td><td style='{head}'>Defect</td></tr>"
+        f"<tr><td rowspan='2' style='{head}writing-mode:vertical-rl;transform:rotate(180deg);"
+        f"letter-spacing:.08em;text-transform:uppercase;width:22px'>Row Player</td>"
+        f"<td style='{side}'>Cooperate</td>"
+        + box("R", R, "R", R, "Reward for mutual cooperation", good)
+        + box("S", S, "T", T, "Sucker's payoff, and temptation to defect", mixed)
+        + f"</tr><tr><td style='{side}'>Defect</td>"
+        + box("T", T, "S", S, "Temptation to defect and sucker's payoff", mixed)
+        + box("P", P, "P", P, "Punishment for mutual defection", bad)
+        + "</tr></table>"
+        f"<div style='font:11px {MONO};color:{muted};margin-top:8px'>"
+        "The payoffs to the row chooser are listed first.</div>"
+    )
