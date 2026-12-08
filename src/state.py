@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import streamlit as st
+
+from src import engine
+from src.strategies import BY_NAME, NAMES, Machine
+
+KEEP = "keep_"
+PICK = KEEP + "pick_"
+HORIZONS = {"rounds": "Fixed number of rounds", "discounted": "Random end (continuation w)",
+            "limit": "Infinitely long (limit of means)"}
+
+DEFAULTS = {
+    KEEP + "horizon": "rounds",
+    KEEP + "rounds": 200,
+    KEEP + "w": 0.99,
+    KEEP + "tremble": 0,
+    KEEP + "error": 0,
+    KEEP + "T": 5.0,
+    KEEP + "R": 3.0,
+    KEEP + "P": 1.0,
+    KEEP + "S": 0.0,
+    KEEP + "generations": 100,
+    KEEP + "majority": "Nobody (equal shares)",
+    KEEP + "majority_share": 90,
+}
+
+
+def init() -> None:
+    for key in list(st.session_state):
+        if isinstance(key, str) and key.startswith(KEEP):
+            st.session_state[key] = st.session_state[key]
+    for key, value in DEFAULTS.items():
+        st.session_state.setdefault(key, value)
+    for name in NAMES:
+        st.session_state.setdefault(PICK + name, True)
+
+
+def lineup() -> tuple[Machine, ...]:
+    return tuple(BY_NAME[name].machine for name in NAMES if st.session_state.get(PICK + name))
+
+
+def payoffs() -> engine.Payoffs:
+    s = st.session_state
+    return engine.Payoffs(float(s[KEEP + "T"]), float(s[KEEP + "R"]), float(s[KEEP + "P"]), float(s[KEEP + "S"]))
+
+
+def rules() -> engine.Rules:
+    s = st.session_state
+    return engine.Rules(
+        horizon=s[KEEP + "horizon"], rounds=int(s[KEEP + "rounds"]), w=float(s[KEEP + "w"]),
+        tremble=s[KEEP + "tremble"] / 100, error=s[KEEP + "error"] / 100, payoffs=payoffs(),
+    )
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def tournament(machines: tuple[Machine, ...], rules: engine.Rules = engine.Rules()) -> engine.Tournament:
+    return engine.run_tournament(machines, rules)
+
+
+def current_tournament() -> engine.Tournament:
+    return tournament(lineup(), rules())

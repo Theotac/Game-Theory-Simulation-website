@@ -1,0 +1,267 @@
+from __future__ import annotations
+
+import numpy as np
+import plotly.graph_objects as go
+import plotly.io as pio
+import streamlit as st
+
+from src.strategies import NAMES, Machine, dot
+from src.style import COOPERATE, DARK, DEFECT, LIGHT, MONO, palette, theme_type
+
+LABEL_SIZE = 11
+RETRO = ["#c8962e", "#4f7a3a", "#2f6f73", "#7a4e2d", "#8c5a8a", "#a8321e", "#5d7a99", "#d07a2a", "#6b6b3a",
+         "#3a5a40", "#9c6644", "#b4441b"]
+
+
+def _template(p: dict) -> go.layout.Template:
+    axis = dict(gridcolor=p["grid"], zerolinecolor=p["grid"], linecolor=p["border"], linewidth=1.5,
+                automargin=True, ticks="outside", tickcolor=p["border"])
+    return go.layout.Template(
+        layout=dict(
+            font=dict(family=MONO, color=p["text"], size=13),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            colorway=[p["ink"], p["accent"], p["gold"], p["good"], p["bad"]],
+            xaxis=axis,
+            yaxis=axis,
+            hoverlabel=dict(bgcolor=p["surface"], bordercolor=p["border"], font=dict(family=MONO, color=p["text"]),
+                            namelength=-1),
+            legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=p["text"])),
+        )
+    )
+
+
+pio.templates["retro_light"] = _template(LIGHT)
+pio.templates["retro_dark"] = _template(DARK)
+
+
+def _mix(hex_a: str, hex_b: str, t: float) -> str:
+    a = [int(hex_a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    b = [int(hex_b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(u + (v - u) * t):02x}" for u, v in zip(a, b))
+
+
+def bar_color() -> str:
+    return "#7d6a52" if palette() is LIGHT else "#3f7a3a"
+
+
+def strategy_color(name: str) -> str:
+    p = palette()
+    if name == "Tit for Tat":
+        return p["ink"]
+    if name not in NAMES:
+        return p["accent"]
+    colour = RETRO[NAMES.index(name) % len(RETRO)]
+    return colour if p is LIGHT else _mix(colour, "#ffffff", 0.25)
+
+
+def _layout(fig: go.Figure, height: int, legend: bool = False) -> go.Figure:
+    fig.update_layout(
+        template=f"retro_{theme_type()}",
+        height=height,
+        margin=dict(l=10, r=10, t=30, b=10),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        showlegend=legend,
+        legend=dict(orientation="h", yref="container", yanchor="bottom", y=0, x=0),
+    )
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(showgrid=False)
+    return fig
+
+
+def show(fig: go.Figure) -> None:
+    p = palette()
+    muted = dict(size=LABEL_SIZE, color=p["muted"], family=MONO)
+    fig.update_xaxes(tickfont=muted, title_font=muted)
+    fig.update_yaxes(tickfont=muted, title_font=muted)
+    st.plotly_chart(fig, theme=None, config={"displayModeBar": False})
+
+
+def machine(m: Machine, highlight: int | None = None) -> None:
+    p = palette()
+    st.graphviz_chart(dot(m, p["ink"], p["bg"], COOPERATE, DEFECT, highlight), width="content")
+
+
+def hbars(names: list[str], scores: list[float], highlight: str | None = None, title: str = "",
+          decimals: int = 2, row: int = 30, from_zero: bool = False) -> go.Figure:
+    p = palette()
+    order = np.argsort(scores, kind="stable")
+    names = [names[i] for i in order]
+    scores = [scores[i] for i in order]
+    colours = [p["accent"] if n == highlight else p["ink"] if n == "Tit for Tat" else bar_color() for n in names]
+    fig = go.Figure(go.Bar(
+        x=scores, y=names, orientation="h", marker=dict(color=colours, line=dict(color=p["border"], width=1)),
+        text=[f"{s:.{decimals}f}" for s in scores], textposition="outside", cliponaxis=False,
+        textfont=dict(size=12, color=p["text"], family=MONO),
+        hovertemplate="%{y}: %{x:.3f}<extra></extra>",
+    ))
+    low = 0.0 if from_zero or not scores else max(0.0, min(scores) - 0.6)
+    fig.update_xaxes(range=[low, max(scores) * 1.1 if scores else 1], title=title, showticklabels=False, ticks="")
+    _layout(fig, height=row * len(names) + 70)
+    fig.update_layout(bargap=0.3)
+    return fig
+
+
+def leaderboard(names: list[str], scores: list[float], highlight: str | None = None) -> go.Figure:
+    return hbars(names, scores, highlight, "Average points per round", row=34)
+
+
+def heatmap(names: list[str], matrix: np.ndarray, decimals: int = 1, zmin=None, zmax=None,
+            x_names: list[str] | None = None, hover: str = "points per round") -> go.Figure:
+    p = palette()
+    fig = go.Figure(go.Heatmap(
+        z=matrix, x=x_names or names, y=names, colorscale=[[0, p["surface_alt"]], [1, p["ink"]]],
+        zmin=zmin, zmax=zmax, texttemplate=f"%{{z:.{decimals}f}}", textfont=dict(size=11, family=MONO),
+        showscale=False, xgap=2, ygap=2,
+        hovertemplate=f"%{{y}} / %{{x}}: %{{z:.3f}} {hover}<extra></extra>",
+    ))
+    fig.update_xaxes(side="top", tickangle=-40, ticks="")
+    fig.update_yaxes(autorange="reversed", ticks="")
+    _layout(fig, height=34 * len(names) + 170)
+    return fig
+
+
+def evolution(path: np.ndarray, names: list[str]) -> go.Figure:
+    fig = go.Figure()
+    generations = np.arange(path.shape[0])
+    for k in np.argsort(-path[-1], kind="stable"):
+        name = names[k]
+        fig.add_trace(go.Scatter(
+            x=generations, y=path[:, k], name=name, stackgroup="one", mode="lines", line_shape="hv",
+            line=dict(width=0.8, color=palette()["bg"]), fillcolor=strategy_color(name),
+            hovertemplate=f"{name}: %{{y:.1%}}<extra></extra>",
+        ))
+    fig.update_yaxes(tickformat=".0%", range=[0, 1], title="Share of the population")
+    fig.update_xaxes(title="Generation")
+    _layout(fig, height=460, legend=True)
+    fig.update_layout(hovermode="x unified", margin=dict(l=10, r=10, t=30, b=90))
+    return fig
+
+
+def lines(x, series: dict, x_title: str, y_title: str, height: int = 360, vlines=(), y_format: str | None = None,
+          x_range=None, step: bool = False, markers: bool = False) -> go.Figure:
+    p = palette()
+    styles = [(p["ink"], "solid"), (p["accent"], "dash"), (p["gold"], "dot"), (p["good"], "dashdot"),
+              (p["bad"], "longdash"), (p["muted"], "solid")]
+    fig = go.Figure()
+    for (name, values), (colour, dash) in zip(series.items(), styles):
+        fig.add_trace(go.Scatter(
+            x=x, y=values, name=name, mode="lines+markers" if markers else "lines",
+            line=dict(color=colour, width=2.2, dash=dash), line_shape="hv" if step else "linear",
+            marker=dict(size=7, symbol="square"), hovertemplate=f"{name}: %{{y:.3f}}<extra></extra>",
+        ))
+    for at, text in vlines:
+        fig.add_vline(x=at, line=dict(color=p["muted"], width=1, dash="dot"))
+        fig.add_annotation(x=at, y=1, yref="paper", text=text, showarrow=False, xanchor="left", xshift=6,
+                           font=dict(size=11, color=p["muted"], family=MONO))
+    fig.update_xaxes(title=x_title, range=x_range)
+    fig.update_yaxes(title=y_title, tickformat=y_format)
+    _layout(fig, height=height, legend=True)
+    fig.update_layout(hovermode="x unified", margin=dict(l=10, r=10, t=30, b=70))
+    return fig
+
+
+def duel(points_you: list[float], points_them: list[float], you: str, them: str) -> go.Figure:
+    rounds = np.arange(0, len(points_you) + 1)
+    fig = lines(rounds, {you: np.r_[0, np.cumsum(points_you)], them: np.r_[0, np.cumsum(points_them)]},
+                "Round", "Points so far", height=300, markers=True)
+    fig.update_xaxes(dtick=max(1, len(points_you) // 10))
+    return fig
+
+
+def chips(moves: list[str], total: int, marks: list[bool] | None = None, animate_last: bool = False) -> str:
+    p = palette()
+    cells = []
+    base = ("display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;"
+            f"font:600 13px {MONO};border:2px solid {p['border']};box-sizing:border-box;")
+    for k in range(total):
+        if k < len(moves):
+            colour = COOPERATE if moves[k] == "C" else DEFECT
+            ring = f"outline:3px solid {p['accent']};outline-offset:2px;" if marks and marks[k] else ""
+            new = " class='chip-new'" if animate_last and k == len(moves) - 1 else ""
+            cells.append(f"<span{new} style='{base}background:{colour};color:#fff;{ring}'>{moves[k]}</span>")
+        else:
+            cells.append(f"<span style='{base}border-style:dashed;color:{p['muted']}'>·</span>")
+    return "<div style='display:flex;flex-wrap:wrap;gap:7px'>" + "".join(cells) + "</div>"
+
+
+def bars_ci(labels: list[str], means: list[float], low: list[float], high: list[float], title: str,
+            highlight: str | None = None, y_format: str | None = None, height: int = 320) -> go.Figure:
+    p = palette()
+    colours = [p["accent"] if label == highlight else bar_color() for label in labels]
+    fig = go.Figure(go.Bar(
+        x=labels, y=means, marker=dict(color=colours, line=dict(color=p["border"], width=1)),
+        error_y=dict(type="data", symmetric=False, array=[h - m for h, m in zip(high, means)],
+                     arrayminus=[m - lo for m, lo in zip(means, low)], color=p["ink"], thickness=1.5, width=6),
+        hovertemplate="%{x}: %{y:.3f}<extra></extra>",
+    ))
+    fig.update_yaxes(title=title, tickformat=y_format, rangemode="tozero")
+    fig.update_xaxes(ticks="")
+    _layout(fig, height=height)
+    fig.update_layout(bargap=0.35)
+    return fig
+
+
+def policy_map(matrix: np.ndarray, grid: np.ndarray, title: str) -> go.Figure:
+    p = palette()
+    labels = [f"{x:.2f}" for x in grid]
+    fig = go.Figure(go.Heatmap(
+        z=grid[matrix], x=labels, y=labels, colorscale=[[0, p["surface_alt"]], [1, p["ink"]]],
+        showscale=True, colorbar=dict(title=dict(text="price", font=dict(size=11)), thickness=10, outlinewidth=0),
+        hovertemplate="own last %{y}, rival seen %{x}: sets %{z:.3f}<extra></extra>", xgap=1, ygap=1,
+    ))
+    fig.update_xaxes(title="Rival's price, as last seen", tickangle=-45, ticks="")
+    fig.update_yaxes(title="Own last price", ticks="")
+    fig.update_layout(title=dict(text=title, font=dict(size=12)))
+    _layout(fig, height=460)
+    return fig
+
+
+def tape(moves_a: list[str], moves_b: list[str], name_a: str, name_b: str, upto: int | None = None,
+         block: int = 50) -> str:
+    p = palette()
+    total = len(moves_a)
+    upto = total if upto is None else upto
+    cell = (f"display:inline-block;width:14px;height:14px;margin:0 3px 0 0;box-sizing:border-box;"
+            f"border:1px solid {p['border']};vertical-align:middle;")
+    label = f"display:inline-block;width:130px;font:600 11px {MONO};color:{p['text']};overflow:hidden;" \
+            "white-space:nowrap;text-overflow:ellipsis;vertical-align:middle;"
+
+    def row(name: str, moves: list[str], start: int) -> str:
+        cells = []
+        for k in range(start, min(start + block, total)):
+            if k < upto:
+                colour = COOPERATE if moves[k] == "C" else DEFECT
+                cells.append(f"<span title='Round {k + 1}: {moves[k]}' style='{cell}background:{colour}'></span>")
+            else:
+                cells.append(f"<span style='{cell}border-style:dotted;opacity:.35'></span>")
+        return (f"<div style='height:18px;line-height:18px;margin-bottom:2px;white-space:nowrap'>"
+                f"<span style='{label}'>{name}</span>{''.join(cells)}</div>")
+
+    parts = []
+    for start in range(0, total, block):
+        head = (f"<div style='font:11px {MONO};color:{p['muted']};margin:10px 0 3px 130px'>"
+                f"rounds {start + 1}–{min(start + block, total)}</div>")
+        parts.append(head + row(name_a, moves_a, start) + row(name_b, moves_b, start))
+    return "<div style='overflow-x:auto;padding-bottom:8px'>" + "".join(parts) + "</div>"
+
+
+def outcome_mix(moves_a: list[str], moves_b: list[str]) -> go.Figure:
+    p = palette()
+    pairs = [a + b for a, b in zip(moves_a, moves_b)]
+    order = ["CC", "CD", "DC", "DD"]
+    colours = [COOPERATE, "#c8962e", "#d07a2a", DEFECT]
+    fig = go.Figure()
+    for name, colour in zip(order, colours):
+        share = pairs.count(name) / max(len(pairs), 1)
+        fig.add_trace(go.Bar(x=[share], y=[""], orientation="h", name=name, marker=dict(color=colour,
+                      line=dict(color=p["border"], width=1)), text=[f"{name} {share:.0%}" if share >= 0.06 else ""],
+                      textposition="inside", insidetextanchor="middle", textfont=dict(color="#fff", family=MONO),
+                      hovertemplate=f"{name}: %{{x:.1%}}<extra></extra>"))
+    fig.update_layout(barmode="stack")
+    fig.update_xaxes(range=[0, 1], showticklabels=False, ticks="", showline=False)
+    fig.update_yaxes(showticklabels=False, ticks="", showline=False)
+    _layout(fig, height=70)
+    fig.update_layout(margin=dict(l=0, r=0, t=0, b=0))
+    return fig
