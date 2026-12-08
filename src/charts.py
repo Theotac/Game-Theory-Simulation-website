@@ -96,8 +96,13 @@ def hbars(names: list[str], scores: list[float], highlight: str | None = None, t
         textfont=dict(size=12, color=p["text"], family=MONO),
         hovertemplate="%{y}: %{x:.3f}<extra></extra>",
     ))
-    low = 0.0 if from_zero or not scores else max(0.0, min(scores) - 0.6)
-    fig.update_xaxes(range=[low, max(scores) * 1.1 if scores else 1], title=title, showticklabels=False, ticks="")
+    if scores and min(scores) < 0:          # negative values: show both sides of zero
+        span = max(scores) - min(scores) or 1
+        rng = [min(scores) - 0.18 * span, max(0.0, max(scores)) + 0.12 * span]
+    else:
+        low = 0.0 if from_zero or not scores else max(0.0, min(scores) - 0.6)
+        rng = [low, max(scores) * 1.1 if scores else 1]
+    fig.update_xaxes(range=rng, title=title, showticklabels=False, ticks="")
     _layout(fig, height=row * len(names) + 70)
     fig.update_layout(bargap=0.3)
     return fig
@@ -267,10 +272,11 @@ def outcome_mix(moves_a: list[str], moves_b: list[str]) -> go.Figure:
     return fig
 
 
-def payoff_matrix(T: float = 5, R: float = 3, P: float = 1, S: float = 0) -> str:
+def payoff_matrix(T: float = 5, R: float = 3, P: float = 1, S: float = 0,
+                  moves: tuple[str, str] = ("Cooperate", "Defect"), fmt: str = "{:g}") -> str:
     """The Prisoner's Dilemma in Axelrod's notation (The Complexity of Cooperation, 1997)."""
     p = palette()
-    f = "{:g}".format
+    f = fmt.format
     ink, muted = p["border"], p["muted"]
     cell = (f"border:2px solid {ink};padding:14px 10px;text-align:center;vertical-align:middle;"
             f"font-family:{MONO};width:42%;")
@@ -290,16 +296,83 @@ def payoff_matrix(T: float = 5, R: float = 3, P: float = 1, S: float = 0) -> str
         f"<table style='border-collapse:collapse;width:100%;color:{p['text']}'>"
         f"<tr><td></td><td></td><td colspan='2' style='{head}letter-spacing:.08em;text-transform:uppercase'>"
         f"Column Player</td></tr>"
-        f"<tr><td></td><td></td><td style='{head}'>Cooperate</td><td style='{head}'>Defect</td></tr>"
+        f"<tr><td></td><td></td><td style='{head}'>{moves[0]}</td><td style='{head}'>{moves[1]}</td></tr>"
         f"<tr><td rowspan='2' style='{head}writing-mode:vertical-rl;transform:rotate(180deg);"
         f"letter-spacing:.08em;text-transform:uppercase;width:22px'>Row Player</td>"
-        f"<td style='{side}'>Cooperate</td>"
+        f"<td style='{side}'>{moves[0]}</td>"
         + box("R", R, "R", R, "Reward for mutual cooperation", good)
         + box("S", S, "T", T, "Sucker's payoff, and temptation to defect", mixed)
-        + f"</tr><tr><td style='{side}'>Defect</td>"
+        + f"</tr><tr><td style='{side}'>{moves[1]}</td>"
         + box("T", T, "S", S, "Temptation to defect and sucker's payoff", mixed)
         + box("P", P, "P", P, "Punishment for mutual defection", bad)
         + "</tr></table>"
         f"<div style='font:11px {MONO};color:{muted};margin-top:8px'>"
         "The payoffs to the row chooser are listed first.</div>"
     )
+
+
+RELATION_COLORS = {
+    "Mutualism": "#4f7a3a", "Competition": "#a8321e", "Predator–prey": "#b4441b",
+    "Commensalism": "#8aa05a", "Amensalism": "#c8962e", "Neutralism": "#b9ad97",
+}
+
+
+def shares(path: np.ndarray, names: list[str], x_title: str = "Period") -> go.Figure:
+    p = palette()
+    fig = go.Figure()
+    t = np.arange(path.shape[0])
+    for k in np.argsort(-path[-1], kind="stable"):
+        fig.add_trace(go.Scatter(x=t, y=path[:, k], name=names[k], stackgroup="one", mode="lines",
+                                 line=dict(width=0.6, color=p["border"]),
+                                 fillcolor=RETRO[k % len(RETRO)],
+                                 hovertemplate=f"{names[k]}: %{{y:.1%}}<extra></extra>"))
+    fig.update_yaxes(tickformat=".0%", range=[0, 1], title="Share of total wealth")
+    fig.update_xaxes(title=x_title)
+    return _layout(fig, 420, legend=True)
+
+
+def relation_grid(names: list[str], labels: list[list[str]], codes: list[list[str]]) -> go.Figure:
+    order = list(RELATION_COLORS)
+    z = [[order.index(c) if c else None for c in row] for row in labels]
+    n = len(order)
+    scale = []
+    for k, name in enumerate(order):
+        scale += [[k / n, RELATION_COLORS[name]], [(k + 1) / n, RELATION_COLORS[name]]]
+    fig = go.Figure(go.Heatmap(
+        z=z, x=names, y=names, zmin=0, zmax=n, colorscale=scale, showscale=False, xgap=3, ygap=3,
+        text=codes, texttemplate="%{text}", textfont=dict(size=12, family=MONO, color="#fff8e8"),
+        customdata=labels, hovertemplate="%{y} with %{x}: %{customdata}<extra></extra>"))
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(side="top", tickangle=-35)
+    _layout(fig, 60 + 46 * len(names))
+    fig.update_layout(margin=dict(l=10, r=10, t=90, b=10))
+    return fig
+
+
+def relation_network(names: list[str], pairs: list[tuple[int, int, str, int]]) -> str:
+    """DOT for the strategies as nodes and their relations as edges. pairs: (i, j, relation, who) where
+    who = 1 if i is the one that gains (predator / commensal) or is hurt (amensal), -1 for j."""
+    p = palette()
+    lines = [
+        "digraph {",
+        '  graph [layout=circo, bgcolor="transparent", pad=0.3, mindist=1.4];',
+        f'  node [shape=box, style="filled", fontname="IBM Plex Mono", fontsize=11, penwidth=2, '
+        f'color="{p["ink"]}", fillcolor="{p["surface"]}", fontcolor="{p["text"]}"];',
+        '  edge [penwidth=2.2, arrowsize=0.8];',
+    ]
+    for k, name in enumerate(names):
+        lines.append(f'  n{k} [label="{name}"];')
+    for i, j, rel, who in pairs:
+        if rel == "Neutralism":
+            continue
+        colour = RELATION_COLORS[rel]
+        if rel in ("Mutualism", "Competition"):
+            style = "dir=both" + (', arrowhead=dot, arrowtail=dot' if rel == "Mutualism" else
+                                  ', arrowhead=tee, arrowtail=tee')
+            lines.append(f'  n{i} -> n{j} [{style}, color="{colour}"];')
+        else:
+            a, b = (i, j) if who == 1 else (j, i)
+            head = {"Predator–prey": "normal", "Commensalism": "dot", "Amensalism": "tee"}[rel]
+            lines.append(f'  n{a} -> n{b} [arrowhead={head}, color="{colour}", style="{"dashed" if rel != "Predator–prey" else "solid"}"];')
+    lines.append("}")
+    return "\n".join(lines)

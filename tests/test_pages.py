@@ -2,7 +2,9 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 PAGES = ["app_pages/home.py", "app_pages/machines.py", "app_pages/tournament.py", "app_pages/evolution.py",
-         "app_pages/theory_hub.py"]
+         "app_pages/theory_hub.py", "app_pages/evolutionary_finance/market.py",
+         "app_pages/evolutionary_finance/selection.py", "app_pages/evolutionary_finance/interactions.py",
+         "app_pages/evolutionary_finance/dilemma.py", "app_pages/evolutionary_finance/impact.py"]
 HUB = "app_pages/theory_hub.py"
 
 

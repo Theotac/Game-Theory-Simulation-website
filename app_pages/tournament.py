@@ -81,6 +81,7 @@ if "Tit for Tat" in names:
 
 st.subheader("Leaderboard", anchor="leaderboard")
 charts.show(charts.leaderboard(names, list(result.mean_scores())))
+st.caption("Why Tit for Tat may not win here: Axelrod's 1980 field had 14 entries plus Random; only the ones that fit a small Moore machine are on this site, and many of the missing ones were exactly those Tit for Tat beat. Change the field and the winner changes. Axelrod's lesson is about the kind of strategy that wins (nice, retaliatory, forgiving), not one name.")
 
 st.subheader("Head to head", anchor="h2h")
 c1, c2, c3 = st.columns([2, 2, 1], vertical_alignment="bottom")

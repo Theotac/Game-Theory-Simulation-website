@@ -3,7 +3,11 @@
 By **Theodor Tichy**. A Streamlit app about Robert Axelrod's Prisoner's Dilemma
 tournaments, in the same style as [Can you beat the market?](https://beatthemarket.streamlit.app).
 
+**Live:** [https://game-theory-tichy.streamlit.app](https://game-theory-tichy.streamlit.app) ·
 **Running locally:** [http://localhost:8501](http://localhost:8501)
+
+A GitHub Action (`.github/workflows/keep-awake.yml`) visits the live app every 4 hours so Streamlit
+Community Cloud never puts it to sleep.
 
 In 1980 Robert Axelrod invited game theorists to send in programs that would play
 the repeated Prisoner's Dilemma against each other. The shortest one, Tit for Tat,
@@ -22,6 +26,26 @@ tournaments, and every sentence that states a result is written from the compute
 | **Run a tournament** | Pick machines; set the game length, trembles, misread signals and payoffs. Leaderboard, a **head to head** of any two machines (every round as a C/D tape with a slow round-by-round replay, the CC/CD/DC/DD mix and the running score), and the heat map of every duel. |
 | **Evolution** | Axelrod's ecological tournament (replicator dynamics) with the machines and rules of the tournament page. |
 | **Theory and imperfect monitoring** | Three parts. *Theory*: the dilemma, backward induction, the shadow of the future, the folk theorem, machine complexity, replicator dynamics. *Imperfect monitoring*: the joint-state Markov chain, Tit for Tat's echo, tournaments under noise, Green–Porter trigger strategies, Grim's beliefs under private signals. *Play*: play a hidden machine yourself. |
+
+## Evolutionary finance
+
+A second sidebar group (`app_pages/evolutionary_finance/`, model in `src/evofin.py`) simulates the
+Evans–Hens–Schenk-Hoppé market of the Financial Economics course: strategies split their wealth over three
+firms, prices clear the market (q = Σ λⁱ wⁱ) and wealth grows with dividends and prices. Market selection
+also shows $100 in each strategy next to a market index with S&P 500-like returns (about 9 % a year, 15 % volatility).
+
+| Page | What it shows |
+|---|---|
+| **The market** | Firms, states and dividends; the model's formulas; the nine strategies; the six laws of the market. |
+| **Market selection** | Let any strategies trade for up to 2000 periods: wealth shares, growth rates, and whether the market portfolio converges to the expected relative dividends λ*. |
+| **Interactions** | Every pair of strategies classified like species: mutualism (Symbiose), competition (Konkurrenz), predator–prey (Räuber–Beute), commensalism, amensalism, neutralism. As a matrix, a food web and a pair-by-pair simulation. |
+| **Investment dilemma** | Axelrod's round robin with fund managers. Picking *which* strategy is no dilemma (the best dominates); *how much* money to put behind it is: two managers sharing an edge face a Prisoner's Dilemma (stay small = C, go big = D), and repetition with w ≥ (T−R)/(T−P) sustains cooperation. |
+| **Impact test** | The guide's g(λⁱ, q + ελⁱ): how a strategy's growth falls as a share ε of the market copies it, and whether publishing it costs its edge. |
+
+The effect of j on i is the change in i's growth rate when j enters a market of passive equal-weight
+investors alongside i, averaged over 6 random histories; effects under half a basis point count as 0. The
+tests check the laws of the guide (the index keeps its share, no fixed strategy beats a λ* market, λ* invades
+every other, the growth-rate formula matches the simulation).
 
 ## How to run it
 

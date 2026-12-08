@@ -64,6 +64,7 @@ st.space("medium")
 st.subheader("How it works", anchor="how")
 st.latex(r"x_i' = x_i \,\frac{f_i}{\bar f}, \qquad f_i = \sum_j x_j \, s_{ij}, \qquad \bar f = \sum_i x_i f_i")
 st.caption("x: shares · s_ij: points of i against j · f_i: fitness.")
+st.caption("Once the exploiters are gone, the nice strategies all earn R = 3 against each other and their shares freeze: the leader among them (here often Escalator, Generous Tit for Tat or Tit for Tat, within a few tenths of a percent) is decided by the early rounds. Axelrod found the same: nice strategies win as a group.")
 
 with st.expander("Shares at the start and at the end"):
     st.dataframe(
