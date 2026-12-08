@@ -49,12 +49,12 @@ def hero(title: str, kicker: str = "") -> None:
             st.caption(kicker, text_alignment="center")
         st.title(title, text_alignment="center", anchor=False)
     st.html(
-        "<style>.st-key-hero_title h1 { font-size: 6rem; line-height: 1; letter-spacing: 0.04em; "
+        "<style>.st-key-hero_title h1 { font-size: 4.4rem; line-height: 1.05; max-width: 15ch; margin: 0 auto; letter-spacing: 0.04em; "
         f"padding: 0 0 0.6rem; color: {p['ink']}; text-shadow: 4px 4px 0 {p['accent']}; }}"
         ".st-key-hero_title h1::after { content: '_'; animation: blink 1.1s steps(1) infinite; "
         f"color: {p['accent']}; text-shadow: none; }}"
         "@keyframes blink { 50% { opacity: 0; } }"
-        "@media (max-width: 640px) { .st-key-hero_title h1 { font-size: 3.6rem; } }"
+        "@media (max-width: 640px) { .st-key-hero_title h1 { font-size: 2.6rem; } }"
         ".st-key-hero_title [data-testid='stCaptionContainer'] { letter-spacing: 0.3em; text-transform: uppercase; }"
         ".stMainBlockContainer { padding-top: 3.5rem; }</style>"
     )

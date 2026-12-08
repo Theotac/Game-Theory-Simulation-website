@@ -15,7 +15,7 @@ n = len(board)
 names = list(result.names)
 
 
-hero("Game Theory", "Axelrod's computer tournament · 1980")
+hero("Axelrod meets Evolutionary Finance", "Axelrod's computer tournament · 1980 · Markets as ecosystems")
 st.markdown(
     "1980: **Robert Axelrod** lets computer programs play the Prisoner's Dilemma, 200 rounds a game. "
     "The shortest one wins: **Tit for Tat**.",

@@ -3,7 +3,7 @@ import streamlit as st
 from app_pages import legal
 from src import layout, state, style
 
-TITLE = "Game Theory"
+TITLE = "Axelrod meets Evolutionary Finance"
 st.set_page_config(page_title=TITLE, page_icon=":material/memory:", layout="wide")
 state.init()
 style.retro_css()

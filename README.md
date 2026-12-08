@@ -1,4 +1,4 @@
-# Game Theory
+# Axelrod meets Evolutionary Finance
 
 By **Theodor Tichy**. A Streamlit app about Robert Axelrod's Prisoner's Dilemma
 tournaments, in the same style as [Can you beat the market?](https://beatthemarket.streamlit.app).

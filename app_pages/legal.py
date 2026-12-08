@@ -11,7 +11,7 @@ def legal() -> None:
     st.markdown(
         f"""
 ### Ownership and copyright
-"Game Theory" was created by {AUTHORS}. This covers the source code, the texts and
+"Axelrod meets Evolutionary Finance" was created by {AUTHORS}. This covers the source code, the texts and
 explanations, the charts and their design, and the app as a whole.
 
 © 2026 {AUTHORS}. All rights reserved. You may use the app and read its code to learn.
