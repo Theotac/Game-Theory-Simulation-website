@@ -1,93 +1,76 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import streamlit as st
 
-from src import charts
-from src import evofin as ef
+from src import charts, state
+from src import market_engine as me
 from src.layout import section
+from src.strategies import BY_NAME
 
+K = state.KEEP
 st.title("Interactions")
-st.caption("How strategies live together: who feeds on whom, who helps whom, who fights whom.")
+st.caption("What each machine sees: its partner's move in a pair, the public majority in the market.")
 st.space("small")
 
-SPECIES = [s for s in ef.STRATEGIES if s.name != ef.BACKGROUND]
-NAMES = [s.name for s in SPECIES]
-SHORT = [s.short for s in SPECIES]
+st.session_state.setdefault(K + "mkt_start", me.EQUAL)
+generations = int(st.session_state[K + "generations"])
+preset = st.session_state[K + "mkt_start"]
+with st.spinner("Running the market…"):
+    _, _, run = state.market_runs(preset, generations, me.ROUNDS)
+SEED = 0
 
+section("01", "Who sees what", "information")
+a, b = st.columns(2, gap="medium")
+with a, st.container(border=True, height="stretch", key="card_int_pair"):
+    st.markdown("**In a pair**")
+    st.caption("A machine knows who it faces and sees exactly what that partner did. A defection can be "
+               "punished, so it can be deterred.")
+with b, st.container(border=True, height="stretch", key="card_int_market"):
+    st.markdown("**In the market**")
+    st.caption("A machine sees one bit about everyone: did at least half cooperate last round? Nobody can "
+               "punish one defector, only the whole crowd.")
 
-@st.cache_data(show_spinner="Letting every pair meet in the market…")
-def measured() -> tuple[np.ndarray, np.ndarray]:
-    effect = ef.effects(SPECIES)
-    return effect.mean(axis=0), ef.sign(effect)
-
-
-mean, sign = measured()
-n = len(SPECIES)
-pairs = []
-labels = [["" for _ in range(n)] for _ in range(n)]
-codes = [["" for _ in range(n)] for _ in range(n)]
-SYMBOL = {1: "+", 0: "0", -1: "−"}
-for i in range(n):
-    for j in range(n):
-        if i == j:
-            continue
-        relation, who = ef.classify(sign[i, j], sign[j, i])
-        labels[i][j] = relation
-        codes[i][j] = f"{SYMBOL[sign[i, j]]}/{SYMBOL[sign[j, i]]}"
-        if i < j:
-            pairs.append((i, j, relation, who))
-
-section("01", "Six kinds of relationship", "kinds")
-cols = st.columns(3, gap="medium")
-for k, (name, (german, signs, text)) in enumerate(ef.RELATIONS.items()):
-    with cols[k % 3], st.container(border=True, height="stretch", key=f"card_rel_{k}"):
-        st.markdown(f"<span style='color:{charts.RELATION_COLORS[name]}'>■</span> **{name}** · `{signs}`",
-                    unsafe_allow_html=True)
-        st.caption(f"*{german}*. {text}")
-st.latex(r"e_{ij} = g_i\big(\text{market} + i + j\big) - g_i\big(\text{market} + i\big)")
-st.caption("e_ij: how much j changes i's growth rate. Both enter a market of passive equal-weight investors; "
-           "6 random histories, effects under ½ basis point per period count as 0.")
-
-section("02", "The food web", "web")
-left, right = st.columns([1, 1], gap="large")
-with left:
-    charts.show(charts.relation_grid(SHORT, labels, codes))
-    st.caption("Row i, column j: effect of j on i / effect of i on j.")
-with right:
-    st.graphviz_chart(charts.relation_network(SHORT, pairs), width="stretch")
-    st.caption("→ predator eats prey · ⊸ dashed: commensal / amensal · ●–● mutualism · ⊣⊢ competition. "
-               "Neutral pairs are left out.")
-counts = {name: sum(1 for p in pairs if p[2] == name) for name in ef.RELATIONS}
-st.markdown(" · ".join(f"**{v}** {k.lower()}" for k, v in counts.items() if v))
-
-section("03", "Meet a pair", "pair")
-predators = [(i, j) if who == 1 else (j, i) for i, j, rel, who in pairs if rel == "Predator–prey"]
-default_a, default_b = predators[0] if predators else (0, 1)
-a, b = st.columns(2)
-first = a.selectbox("Strategy i", NAMES, index=default_a, key="evo_pair_a")
-second = b.selectbox("Strategy j", [x for x in NAMES if x != first],
-                     index=max(0, [x for x in NAMES if x != first].index(NAMES[default_b]))
-                     if NAMES[default_b] != first else 0, key="evo_pair_b")
-i, j = NAMES.index(first), NAMES.index(second)
-relation = labels[i][j]
-german, signs, text = ef.RELATIONS[relation]
-st.markdown(f"<span style='color:{charts.RELATION_COLORS[relation]}'>■</span> **{relation}** "
-            f"(*{german}*): {text}", unsafe_allow_html=True)
-m1, m2 = st.columns(2)
-m1.metric(f"Effect of {SHORT[j]} on {SHORT[i]}", f"{mean[i, j] * 1e4:+.2f} bp")
-m2.metric(f"Effect of {SHORT[i]} on {SHORT[j]}", f"{mean[j, i] * 1e4:+.2f} bp")
-
-T = 300
-states = np.random.default_rng(1000).choice(len(ef.PROBS), size=T, p=ef.PROBS)
-bg = ef.BY_NAME[ef.BACKGROUND]
-alone_i = ef.simulate([bg, SPECIES[i]], [1, 0.25], T, states=states)[:, 1]
-alone_j = ef.simulate([bg, SPECIES[j]], [1, 0.25], T, states=states)[:, 1]
-both = ef.simulate([bg, SPECIES[i], SPECIES[j]], [1, 0.25, 0.25], T, states=states)
-rel = lambda x: x / x[0]
-fig = charts.lines(np.arange(T + 1), {f"{SHORT[i]} alone": rel(alone_i), f"{SHORT[i]} with {SHORT[j]}": rel(both[:, 1]),
-                                      f"{SHORT[j]} alone": rel(alone_j), f"{SHORT[j]} with {SHORT[i]}": rel(both[:, 2])},
-                   "Period", "Relative wealth (start = 1)", height=340)
-fig.update_yaxes(type="log")
+section("02", "The public signal over one run", "signal")
+rounds = np.arange(1, me.ROUNDS + 1)
+series = {
+    "Generation 1: share cooperating": run.first.share_c[SEED],
+    "Generation 1: signal (1 = C)": run.first.signals[SEED].astype(float),
+    f"Generation {generations}: share cooperating": run.last.share_c[SEED],
+}
+fig = charts.lines(rounds, series, "Round", "Share", height=360, y_format=".0%", step=True)
+fig.add_hline(y=me.SIGNAL_THRESHOLD, line=dict(color=charts.palette()["muted"], width=1, dash="dot"))
 charts.show(fig)
-st.caption("Each strategy's share of wealth relative to its start, log scale, one history. The effects above average six.")
+first_d = np.nonzero(~run.first.signals[SEED])[0]
+START = {me.EQUAL: "equal shares", me.COOPERATIVE: "a cooperative majority", me.DEFECTIVE: "a defective majority"}
+text = (f"Generation 1 starts with {START[preset]}. "
+        + (f"The signal first turns D in round {first_d[0] + 1}. " if len(first_d) else "The signal stays C. ")
+        + f"By generation {generations}, {run.last.share_c[SEED].mean():.0%} of the population cooperates on "
+          "average per round.")
+st.markdown(text)
+st.caption(f"Seed {SEED}, with the settings of the Market selection page. The signal shown in round t is the "
+           "one the machines read before playing round t.")
+
+section("03", "One history, two readings", "example")
+SHOW = 8
+partner, reader = "Alternator", "Tit for Tat"
+k = me.NAMES.index(partner)
+moves = ["C" if a else "D" for a in run.first.actions[SEED, :SHOW, k]]
+signals = ["C" if s else "D" for s in run.first.signals[SEED, :SHOW + 1]]
+shares = run.first.share_c[SEED, :SHOW]
+machine = BY_NAME[reader].machine
+paired = me.machine_moves(machine, moves[:-1])
+crowd = me.machine_moves(machine, signals[1:SHOW])
+st.dataframe(pd.DataFrame({
+    "Round": np.arange(1, SHOW + 1),
+    f"{partner} plays": moves,
+    "Share cooperating": shares,
+    "Signal next round": signals[1:SHOW + 1],
+    f"{reader} paired with {partner}": paired,
+    f"{reader} reading the signal": crowd,
+}), hide_index=True, width="stretch",
+    column_config={"Share cooperating": st.column_config.NumberColumn(format="percent")})
+differ = sum(x != y for x, y in zip(paired, crowd))
+st.markdown(f"The same market, generation 1. Paired with {partner}, {reader} copies {partner}'s last move. In "
+            f"the market it copies the majority. Its moves differ in {differ} of these {SHOW} rounds.")

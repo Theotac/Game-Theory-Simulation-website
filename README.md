@@ -29,23 +29,26 @@ tournaments, and every sentence that states a result is written from the compute
 
 ## Evolutionary finance
 
-A second sidebar group (`app_pages/evolutionary_finance/`, model in `src/evofin.py`) simulates the
-Evans–Hens–Schenk-Hoppé market of the Financial Economics course: strategies split their wealth over three
-firms, prices clear the market (q = Σ λⁱ wⁱ) and wealth grows with dividends and prices. Market selection
-also shows $100 in each strategy next to a market index with S&P 500-like returns (about 9 % a year, 15 % volatility).
+A second sidebar group (`app_pages/evolutionary_finance/`, model in `src/market_engine.py`) asks one question:
+does the ranking of Axelrod's strategies change when the same 19 machines play an anonymous, simultaneous,
+aggregate game instead of pairwise matches, and does the replicator dynamic select the same winners?
+
+Three measurements, same machines and payoffs (T = 5, R = 3, P = 1, S = 0):
+
+- **A. Pairwise tournament**: the round robin of the tournament page, 200 rounds, self-play included.
+- **B. Pairwise replicator**: shares x_i, fitness f_i = Σ_j x_j s(i, j), with s from the exact match engine.
+- **C. Aggregate market**: every round each machine plays C or D knowing only its own history and a public
+  signal (C if at least half cooperated last round). It is paid q·T + (1 − q)·P for D and q·R + (1 − q)·S
+  for C, q being the cooperation share of everyone else. Fitness is the mean over 200 rounds; machines restart
+  every generation. The stochastic machines use seeds 0 to 19 and every number is the mean over seeds.
 
 | Page | What it shows |
 |---|---|
-| **The market** | Firms, states and dividends; the model's formulas; the nine strategies; the six laws of the market. |
-| **Market selection** | Let any strategies trade for up to 2000 periods: wealth shares, growth rates, and whether the market portfolio converges to the expected relative dividends λ*. |
-| **Interactions** | Every pair of strategies classified like species: mutualism (Symbiose), competition (Konkurrenz), predator–prey (Räuber–Beute), commensalism, amensalism, neutralism. As a matrix, a food web and a pair-by-pair simulation. |
-| **Investment dilemma** | Axelrod's round robin with fund managers. Picking *which* strategy is no dilemma (the best dominates); *how much* money to put behind it is: two managers sharing an edge face a Prisoner's Dilemma (stay small = C, go big = D), and repetition with w ≥ (T−R)/(T−P) sustains cooperation. |
-| **Impact test** | The guide's g(λⁱ, q + ελⁱ): how a strategy's growth falls as a share ε of the market copies it, and whether publishing it costs its edge. |
-
-The effect of j on i is the change in i's growth rate when j enters a market of passive equal-weight
-investors alongside i, averaged over 6 random histories; effects under half a basis point count as 0. The
-tests check the laws of the guide (the index keeps its share, no fixed strategy beats a λ* market, λ* invades
-every other, the growth-rate formula matches the simulation).
+| **The market** | The question, the three measurements, the rules of the market and the payoff table. |
+| **Market selection** | B and C side by side (generations, starting shares), final shares, ranks under A, B and C, Spearman ρ, winners and verdicts. |
+| **Interactions** | The public signal over one run, and one history read as a partner's move versus the public majority. |
+| **Payoffs** | Expected payoff of C and D against the crowd as a function of q, with the pairwise payoffs at q = 0 and 1. |
+| **Robustness** | Three starting presets × 50 or 200 rounds per generation: winners and rank correlations. |
 
 ## How to run it
 
@@ -71,7 +74,8 @@ Tests: `pip install -r requirements-dev.txt`, then `pytest`.
   computed by doubling). `play` simulates single games for the Play page. Also: the tournament, the
   replicator dynamics, the eventual cycle of two deterministic machines, the Green–Porter formulas and
   the Bayesian belief of Grim.
-- `src/state.py`: the settings shared by the pages, the machine builder, and the cached tournament.
+- `src/state.py`: the settings shared by the pages, the machine builder, the cached tournament and the cached
+  market runs.
 - `src/style.py`, `src/charts.py`, `src/layout.py`, `.streamlit/config.toml`: the retro look: printout
   paper and ink in light mode, a green-phosphor terminal in dark mode, IBM Plex Mono and VT323 fonts,
   square corners and hard shadows.

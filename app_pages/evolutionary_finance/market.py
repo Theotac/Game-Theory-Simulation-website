@@ -1,72 +1,66 @@
 from __future__ import annotations
 
-import pandas as pd
 import streamlit as st
 
-from src import evofin as ef
+from src import charts
+from src import market_engine as me
 from src.layout import section
 
-STATE_NAMES = ["Boom", "Normal", "Breakthrough", "Recession"]
-
-st.title("Evolutionary finance")
-st.caption("Strategies compete for wealth like species compete for food. The market selects.")
+st.title("The market")
+st.caption("Axelrod's machines, traded in an anonymous crowd instead of in pairs.")
 st.space("small")
 
-section("01", "Three firms, four states", "firms")
+st.markdown(
+    "**Research question.** Does the ranking of Axelrod's strategies change when the same machines play an "
+    "anonymous, simultaneous, aggregate game instead of pairwise matches, and does the replicator dynamic select "
+    "the same winners?"
+)
+
+section("01", "Three measurements", "measurements")
+a, b, c = st.columns(3, gap="medium")
+with a, st.container(border=True, height="stretch", key="card_mkt_a"):
+    st.markdown("**A. Pairwise tournament**")
+    st.caption(f"Every machine plays every machine, itself included, for {me.ROUNDS} rounds. "
+               "Ranked by average points per round.")
+with b, st.container(border=True, height="stretch", key="card_mkt_b"):
+    st.markdown("**B. Pairwise replicator**")
+    st.caption("A population of machines. Each one meets the others in proportion to their shares and sees "
+               "its partner's moves. Shares grow with points.")
+with c, st.container(border=True, height="stretch", key="card_mkt_c"):
+    st.markdown("**C. Aggregate market**")
+    st.caption("The same population, but nobody knows whom they face. Everyone moves at once and is paid "
+               "against the crowd.")
+st.caption(f"Same {len(me.NAMES)} machines and the same payoffs in all three.")
+
+section("02", "The rules of the market", "rules")
+st.markdown(
+    "Each round, every machine picks C or D at the same time. It knows only its own past moves and one public "
+    f"signal: **C** if at least {me.SIGNAL_THRESHOLD:.0%} of the population cooperated in the previous round, "
+    "otherwise **D**. The machine reads this signal where it would read a partner's move. In round 1 it uses "
+    "its opening move."
+)
+st.markdown(
+    "A machine is paid as if it met a random member of the rest of the population. If a share q of the others "
+    "cooperates, a defector earns q·T + (1 − q)·P and a cooperator earns q·R + (1 − q)·S."
+)
+st.latex(r"q_i = \frac{c_t - x_i\,[\,i \text{ plays C}\,]}{1 - x_i}, \qquad c_t = \sum_j x_j\,[\,j \text{ plays C}\,]")
+st.caption("x_i: the machine's share of the population. Fitness is the average stage payoff over the "
+           f"{me.ROUNDS} rounds of a generation. Machines restart from their first state every generation.")
+st.latex(r"x_i' = x_i \,\frac{f_i}{\sum_j x_j f_j}")
+
+section("03", "Payoffs", "payoffs")
 left, right = st.columns([3, 2], gap="large", vertical_alignment="center")
 with left:
-    table = pd.DataFrame(ef.STATES, columns=ef.ASSETS, index=STATE_NAMES)
-    table.insert(0, "Probability", ef.PROBS)
-    st.dataframe(table, width="stretch", column_config={
-        "Probability": st.column_config.NumberColumn(format="percent"),
-        **{a: st.column_config.NumberColumn(format="%.1f") for a in ef.ASSETS}})
-    st.caption("Dividends D_k(ω) per state. Every period a state is drawn at random.")
+    st.html(charts.payoff_matrix(me.T, me.REWARD, me.PUNISHMENT, me.SUCKER))
 with right:
-    a, b, c = st.columns(3)
-    for col, name, v in zip((a, b, c), ef.ASSETS, ef.ERD):
-        col.metric(name, f"{v:.1%}")
-    st.caption("Expected relative dividends 𝔼[d_k]: each firm's average share of all dividends.")
+    st.markdown(f"T = {me.T:g}, R = {me.REWARD:g}, P = {me.PUNISHMENT:g}, S = {me.SUCKER:g}, Axelrod's values.")
+    st.caption("In a pair, your move changes what your partner does next. In the crowd, your move changes the "
+               "signal only by your own share.")
 
-section("02", "The model", "model")
-st.markdown("Strategy i puts a share λᵏᵢ of its wealth into firm k and consumes λ₀. Prices clear the market:")
-st.latex(r"q_{k,t} = \sum_{i=1}^{I} \lambda^i_{k,t}\, w^i_t")
-st.markdown("Wealth grows with dividends and prices:")
-st.latex(r"w^i_{t+1} = \sum_{k=1}^{K} \big(D_{k,t+1} + q_{k,t+1}\big)\, \frac{\lambda^i_{k,t}\, w^i_t}{q_{k,t}}, "
-         r"\qquad \lambda_0 \sum_{i} w^i_t = \sum_k D_{k,t}")
-st.markdown("A strategy grows relative to the market at the rate")
-st.latex(r"g(\lambda^i, \lambda^M) = \mathbb{E}_p \ln\!\Big(1 - \lambda_0 + \lambda_0 \sum_{k=1}^{K} d_{k,\omega}\, "
-         r"\frac{\lambda^i_k}{\lambda^M_k}\Big)")
-st.markdown("The winner invests in proportion to **expected relative dividends**:")
-st.latex(r"\lambda^*_k = (1 - \lambda_0)\, \mathbb{E}_p\, d_{k,\omega}")
-st.caption(f"λ₀ = {ef.LAMBDA0:g}. Every step solves the linear system (I − ΘΛ) w = ΘD exactly, "
-           "Θ being the share of each firm every strategy holds.")
-
-section("03", "The species", "strategies")
-COLUMNS = 3
-for start in range(0, len(ef.STRATEGIES), COLUMNS):
-    for column, s in zip(st.columns(COLUMNS, gap="medium"), ef.STRATEGIES[start:start + COLUMNS]):
-        with column, st.container(border=True, height="stretch", key=f"card_evo_{start}_{s.short}"):
-            st.markdown(f"**{s.name}** · `{s.short}`")
-            st.caption(s.tagline)
-            if s.adaptive:
-                st.caption("Adapts to prices every period.")
-            else:
-                st.caption(" · ".join(f"{a} {v:.0%}" for a, v in zip(ef.ASSETS, s.rule(None))))
-
-section("04", "Six laws of the market", "laws")
-LAWS = [
-    ("Not everyone beats the average", r"\sum_i r^i\, g(\lambda^i, \lambda^M) = 0"),
-    ("Buy and hold keeps your share", r"\lambda^i_{k,t} = \lambda^M_{k,t}"),
-    ("Hiding in the crowd earns nothing", r"g(\lambda^M, \lambda^M) = 0"),
-    ("Under-diversifying is risky", r"\lambda^M_k \to 0 \;\Rightarrow\; g(\lambda^i, \lambda^M) > 0"),
-    ("An efficient market cannot be beaten", r"g(\lambda^i, \lambda^*) \le 0 \;\; \forall \lambda^i"),
-    ("Inefficient markets are unstable", r"\lambda^M \ne \lambda^* \;\Rightarrow\; \exists\, \lambda^i: "
-                                         r"g(\lambda^i, \lambda^M) > 0"),
-]
-for start in range(0, len(LAWS), 3):
-    for k, (column, (title, formula)) in enumerate(zip(st.columns(3, gap="medium"), LAWS[start:start + 3])):
-        with column, st.container(border=True, height="stretch", key=f"card_law_{start + k}"):
-            st.markdown(f"**{start + k + 1}. {title}**")
-            st.latex(formula)
-st.caption("After the Financial Economics guide (UZH, FS26) and Evans, Hens and Schenk-Hoppé, "
-           "Evolutionary Finance (2009).")
+section("04", "Randomness", "random")
+stochastic = [m.name for m in me.MACHINES if not m.deterministic]
+st.markdown(
+    f"{len(stochastic)} machines draw random moves: {', '.join(stochastic)}. In the market every run repeats "
+    f"with seeds {me.SEEDS[0]} to {me.SEEDS[-1]} and every number shown is the mean over the "
+    f"{len(me.SEEDS)} runs. The pairwise scores are exact expected values, so they need no seeds."
+)

@@ -72,9 +72,9 @@ def footer(pages: dict) -> None:
     st.caption(
         "**University project – UZH.** For learning purposes only. *Axelrod tournament:* after Robert "
         "Axelrod's computer tournaments of 1980 and *The Evolution of Cooperation* (1984); every strategy is a "
-        "Moore machine and every score is computed exactly. *Evolutionary finance:* simulations of the "
-        "Evans–Hens–Schenk-Hoppé market model, after the Financial Economics course (UZH). Nothing you enter "
-        "is saved."
+        "Moore machine and every score is computed exactly. *Evolutionary finance:* the same machines in an "
+        "anonymous market game with replicator dynamics, compared with the pairwise tournament. Nothing you "
+        "enter is saved."
     )
     st.caption(f"© 2026 {AUTHORS}. All rights reserved.")
     with st.container(horizontal=True, gap="small"):
