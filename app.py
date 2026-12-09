@@ -17,11 +17,12 @@ AXELROD = [
     st.Page("app_pages/theory_hub.py", title="Theory and imperfect monitoring", url_path="theory"),
 ]
 EVOFIN = [
-    st.Page("app_pages/evolutionary_finance/market.py", title="The market", url_path="evofin"),
-    st.Page("app_pages/evolutionary_finance/selection.py", title="Market selection", url_path="evofin-selection"),
-    st.Page("app_pages/evolutionary_finance/interactions.py", title="Interactions", url_path="evofin-interactions"),
-    st.Page("app_pages/evolutionary_finance/payoffs.py", title="Payoffs", url_path="evofin-payoffs"),
+    st.Page("app_pages/evolutionary_finance/theory.py", title="Theory", url_path="evofin"),
+    st.Page("app_pages/evolutionary_finance/experiments.py", title="Experiments", url_path="evofin-experiments"),
+    st.Page("app_pages/evolutionary_finance/results.py", title="Results", url_path="evofin-results"),
     st.Page("app_pages/evolutionary_finance/robustness.py", title="Robustness", url_path="evofin-robustness"),
+    st.Page("app_pages/evolutionary_finance/baseline.py", title="Baseline", url_path="evofin-baseline"),
+    st.Page("app_pages/evolutionary_finance/limitations.py", title="Limitations", url_path="evofin-limitations"),
 ]
 HIDDEN = [st.Page(legal.legal, title="Legal", url_path="legal", visibility="hidden")]
 

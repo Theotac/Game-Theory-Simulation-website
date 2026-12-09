@@ -9,8 +9,11 @@ from src.strategies import NAMES, Machine, dot
 from src.style import COOPERATE, DARK, DEFECT, LIGHT, MONO, palette, theme_type
 
 LABEL_SIZE = 11
+# One colour per machine (19 machines, so no two share a colour).
 RETRO = ["#a8793a", "#2f7a4b", "#2f6f73", "#3d5a80", "#8c5a8a", "#c23a2c", "#5d7a99", "#e07b1f", "#6b6b3a",
-         "#3a5a40", "#7a8fa8", "#2b4ea2"]
+         "#3a5a40", "#7a8fa8", "#2b4ea2", "#d4a72c", "#7b3f61", "#4f9d8f", "#9c6644", "#c77d9a", "#5b4b8a",
+         "#8a9a5b"]
+EXTRA = "#a8327a"   # anything that is not one of the 19 machines, e.g. the trading demo's momentum rule
 
 
 def _template(p: dict) -> go.layout.Template:
@@ -50,7 +53,7 @@ def strategy_color(name: str) -> str:
     if name == "Tit for Tat":
         return p["ink"]
     if name not in NAMES:
-        return p["accent"]
+        return EXTRA if p is LIGHT else _mix(EXTRA, "#ffffff", 0.25)
     colour = RETRO[NAMES.index(name) % len(RETRO)]
     return colour if p is LIGHT else _mix(colour, "#ffffff", 0.25)
 
@@ -127,21 +130,60 @@ def heatmap(names: list[str], matrix: np.ndarray, decimals: int = 1, zmin=None, 
     return fig
 
 
-def evolution(path: np.ndarray, names: list[str]) -> go.Figure:
+def evolution(path: np.ndarray, names: list[str], height: int = 480, legend: bool = True,
+              x_title: str = "Generation", y_title: str = "Share of the population",
+              survive: float = 0.01, top: int = 12) -> go.Figure:
+    """One line per machine, named at its end. Machines that end below `survive` (or beyond the `top`
+    largest) are thin grey lines, so the colours go to the ones that matter. `legend` is kept for callers;
+    the names are written on the chart instead of in a legend."""
+    p = palette()
     fig = go.Figure()
-    generations = np.arange(path.shape[0])
-    for k in np.argsort(-path[-1], kind="stable"):
-        name = names[k]
+    x = np.arange(path.shape[0])
+    order = list(np.argsort(-path[-1], kind="stable"))
+    shown = [k for k in order if path[-1, k] >= survive][:top]
+    grey = _mix(p["muted"], p["bg"], 0.45)
+    for k in reversed(order):                       # grey first, so coloured lines sit on top
+        name, main = names[k], k in shown
         fig.add_trace(go.Scatter(
-            x=generations, y=path[:, k], name=name, stackgroup="one", mode="lines", line_shape="hv",
-            line=dict(width=0.8, color=palette()["bg"]), fillcolor=strategy_color(name),
+            x=x, y=path[:, k], name=name, mode="lines", showlegend=False,
+            line=dict(color=strategy_color(name) if main else grey, width=2.6 if main else 1.1),
             hovertemplate=f"{name}: %{{y:.1%}}<extra></extra>",
         ))
-    fig.update_yaxes(tickformat=".0%", range=[0, 1], title="Share of the population")
-    fig.update_xaxes(title="Generation")
-    _layout(fig, height=460, legend=True)
-    fig.update_layout(hovermode="x unified", margin=dict(l=10, r=10, t=30, b=90))
+    top_y = float(path.max()) * 1.08 or 1.0
+    # Names at the right end, pushed apart so they never overlap.
+    gap = top_y * 0.045
+    ends = sorted(((float(path[-1, k]), k) for k in shown))
+    placed: list[float] = []
+    for y, _ in ends:
+        placed.append(max(y, placed[-1] + gap) if placed else y)
+    overflow = placed[-1] - top_y * 0.98 if placed else 0
+    if overflow > 0:
+        placed = [y - overflow for y in placed]
+    for (y, k), label_y in zip(ends, placed):
+        fig.add_annotation(x=x[-1], y=label_y, text=f"{names[k]}  {path[-1, k]:.1%}", showarrow=False,
+                           xanchor="left", xshift=8, font=dict(size=12, color=strategy_color(names[k]), family=MONO))
+    below = sum(path[-1, k] < survive for k in order)
+    if below:
+        fig.add_annotation(x=0, y=1.0, xref="paper", yref="paper", yanchor="bottom", showarrow=False, xanchor="left",
+                           text=f"Grey: {below} machine{'s' if below > 1 else ''} that end{'' if below > 1 else 's'} "
+                                f"below {survive:.0%}", font=dict(size=11, color=p["muted"], family=MONO))
+    fig.update_yaxes(tickformat=".0%", range=[0, top_y], title=y_title)
+    fig.update_xaxes(title=x_title, range=[0, x[-1]])
+    _layout(fig, height=height)
+    fig.update_yaxes(showgrid=True, gridcolor=p["grid"])
+    fig.update_layout(hovermode="closest", margin=dict(l=10, r=230, t=40, b=10))
     return fig
+
+
+def legend_html(names: list[str]) -> str:
+    """One shared legend (machine colours) for several charts side by side."""
+    p = palette()
+    items = "".join(
+        f"<span style='display:inline-flex;align-items:center;gap:6px;width:210px;margin:2px 0'>"
+        f"<span style='width:24px;height:6px;background:{strategy_color(n)};flex:none'></span>{n}</span>"
+        for n in names)
+    return (f"<div style='display:flex;flex-wrap:wrap;column-gap:8px;font:12px {MONO};color:{p['text']}'>"
+            f"{items}</div>")
 
 
 def lines(x, series: dict, x_title: str, y_title: str, height: int = 360, vlines=(), y_format: str | None = None,

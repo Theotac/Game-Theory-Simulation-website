@@ -72,8 +72,8 @@ def footer(pages: dict) -> None:
     st.caption(
         "**University project – UZH.** For learning purposes only. *Axelrod tournament:* after Robert "
         "Axelrod's computer tournaments of 1980 and *The Evolution of Cooperation* (1984); every strategy is a "
-        "Moore machine and every score is computed exactly. *Evolutionary finance:* the same machines in an "
-        "anonymous market game with replicator dynamics, compared with the pairwise tournament. Nothing you "
+        "Moore machine and every score is computed exactly. *Evolutionary finance:* an illustrative demo of "
+        "Axelrod's machines as trading rules, after the Financial Economics Guide (UZH FS 2026). Nothing you "
         "enter is saved."
     )
     st.caption(f"© 2026 {AUTHORS}. All rights reserved.")
