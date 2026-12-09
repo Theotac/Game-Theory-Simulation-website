@@ -1,5 +1,5 @@
 # Theme of "Axelrod meets Evolutionary Finance": a computer lab around 1980, the years of Axelrod's tournaments.
-# Light: ink on old printout paper, burnt orange. Dark: a green-screen terminal.
+# Light: navy ink on pale blue printout paper, royal blue and bronze; a deep navy sidebar. Dark: a green-screen terminal.
 # The colours in src/style.py (LIGHT / DARK) match these values.
 
 [theme]
@@ -15,17 +15,22 @@ buttonRadius = "none"
 showWidgetBorder = true
 
 [theme.light]
-primaryColor = "#b4441b"            # burnt orange
-backgroundColor = "#f3ead7"         # old printout paper
-secondaryBackgroundColor = "#e8dbbd"
-textColor = "#2b2118"               # ink
-borderColor = "#2b2118"
-linkColor = "#b4441b"
-codeBackgroundColor = "#e8dbbd"
-dataframeHeaderBackgroundColor = "#e8dbbd"
+primaryColor = "#2b4ea2"            # royal blue
+backgroundColor = "#e3e8f1"         # pale blue printout paper
+secondaryBackgroundColor = "#cdd6e6"
+textColor = "#0e1a40"               # ink
+borderColor = "#0e1a40"
+linkColor = "#2b4ea2"
+codeBackgroundColor = "#cdd6e6"
+dataframeHeaderBackgroundColor = "#cdd6e6"
 
 [theme.light.sidebar]
-backgroundColor = "#e8dbbd"
+backgroundColor = "#0e1a40"         # deep navy
+secondaryBackgroundColor = "#1b2b5e"
+textColor = "#e3e8f1"
+borderColor = "#3a4c86"
+primaryColor = "#c99a5b"            # bronze
+linkColor = "#c99a5b"
 
 [theme.dark]
 primaryColor = "#ffb000"            # amber

@@ -9,8 +9,8 @@ from src.strategies import NAMES, Machine, dot
 from src.style import COOPERATE, DARK, DEFECT, LIGHT, MONO, palette, theme_type
 
 LABEL_SIZE = 11
-RETRO = ["#c8962e", "#4f7a3a", "#2f6f73", "#7a4e2d", "#8c5a8a", "#a8321e", "#5d7a99", "#d07a2a", "#6b6b3a",
-         "#3a5a40", "#9c6644", "#b4441b"]
+RETRO = ["#a8793a", "#2f7a4b", "#2f6f73", "#3d5a80", "#8c5a8a", "#c23a2c", "#5d7a99", "#e07b1f", "#6b6b3a",
+         "#3a5a40", "#7a8fa8", "#2b4ea2"]
 
 
 def _template(p: dict) -> go.layout.Template:
@@ -42,7 +42,7 @@ def _mix(hex_a: str, hex_b: str, t: float) -> str:
 
 
 def bar_color() -> str:
-    return "#7d6a52" if palette() is LIGHT else "#3f7a3a"
+    return "#4a5f8f" if palette() is LIGHT else "#3f7a3a"
 
 
 def strategy_color(name: str) -> str:
@@ -256,7 +256,7 @@ def outcome_mix(moves_a: list[str], moves_b: list[str]) -> go.Figure:
     p = palette()
     pairs = [a + b for a, b in zip(moves_a, moves_b)]
     order = ["CC", "CD", "DC", "DD"]
-    colours = [COOPERATE, "#c8962e", "#d07a2a", DEFECT]
+    colours = [COOPERATE, "#a8793a", "#e07b1f", DEFECT]
     fig = go.Figure()
     for name, colour in zip(order, colours):
         share = pairs.count(name) / max(len(pairs), 1)
@@ -312,8 +312,8 @@ def payoff_matrix(T: float = 5, R: float = 3, P: float = 1, S: float = 0,
 
 
 RELATION_COLORS = {
-    "Mutualism": "#4f7a3a", "Competition": "#a8321e", "Predator–prey": "#b4441b",
-    "Commensalism": "#8aa05a", "Amensalism": "#c8962e", "Neutralism": "#b9ad97",
+    "Mutualism": "#2f7a4b", "Competition": "#c23a2c", "Predator–prey": "#e07b1f",
+    "Commensalism": "#8aa05a", "Amensalism": "#a8793a", "Neutralism": "#a9b2bf",
 }
 
 
@@ -340,7 +340,7 @@ def relation_grid(names: list[str], labels: list[list[str]], codes: list[list[st
         scale += [[k / n, RELATION_COLORS[name]], [(k + 1) / n, RELATION_COLORS[name]]]
     fig = go.Figure(go.Heatmap(
         z=z, x=names, y=names, zmin=0, zmax=n, colorscale=scale, showscale=False, xgap=3, ygap=3,
-        text=codes, texttemplate="%{text}", textfont=dict(size=12, family=MONO, color="#fff8e8"),
+        text=codes, texttemplate="%{text}", textfont=dict(size=12, family=MONO, color="#f3f5fa"),
         customdata=labels, hovertemplate="%{y} with %{x}: %{customdata}<extra></extra>"))
     fig.update_yaxes(autorange="reversed")
     fig.update_xaxes(side="top", tickangle=-35)

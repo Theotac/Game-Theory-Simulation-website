@@ -38,7 +38,7 @@ def initials(letters: str, color: str, size: int = 132) -> str:
         f'<rect x="8" y="8" width="124" height="124" fill="{p["border"]}"/>'
         f'<rect x="0" y="0" width="124" height="124" fill="{color}" stroke="{p["border"]}" stroke-width="4"/>'
         '<text x="62" y="62" dy="0.35em" text-anchor="middle" font-family="Courier New, Courier, monospace" '
-        f'font-weight="700" font-size="{font}" fill="#fff8e8">{letters}</text></svg>'
+        f'font-weight="700" font-size="{font}" fill="#f3f5fa">{letters}</text></svg>'
     )
 
 
@@ -50,7 +50,7 @@ def hero(title: str, kicker: str = "") -> None:
         st.title(title, text_alignment="center", anchor=False)
     st.html(
         "<style>.st-key-hero_title h1 { font-size: 4.4rem; line-height: 1.05; max-width: 15ch; margin: 0 auto; letter-spacing: 0.04em; "
-        f"padding: 0 0 0.6rem; color: {p['ink']}; text-shadow: 4px 4px 0 {p['accent']}; }}"
+        f"padding: 0 0 0.6rem; color: {p['ink']}; text-shadow: 4px 4px 0 {p['gold']}; }}"
         ".st-key-hero_title h1::after { content: '_'; animation: blink 1.1s steps(1) infinite; "
         f"color: {p['accent']}; text-shadow: none; }}"
         "@keyframes blink { 50% { opacity: 0; } }"

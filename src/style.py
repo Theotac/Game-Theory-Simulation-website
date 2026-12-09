@@ -3,18 +3,18 @@ from __future__ import annotations
 import streamlit as st
 
 LIGHT = {
-    "bg": "#f3ead7",
-    "surface": "#f8f1e3",
-    "surface_alt": "#e8dbbd",
-    "border": "#2b2118",
-    "text": "#2b2118",
-    "muted": "#6e5f4b",
-    "ink": "#2b2118",
-    "accent": "#b4441b",
-    "gold": "#c8962e",
-    "good": "#4f7a3a",
-    "bad": "#a8321e",
-    "grid": "rgba(43, 33, 24, 0.12)",
+    "bg": "#e3e8f1",
+    "surface": "#f3f5fa",
+    "surface_alt": "#cdd6e6",
+    "border": "#0e1a40",
+    "text": "#0e1a40",
+    "muted": "#4b587a",
+    "ink": "#0e1a40",
+    "accent": "#2b4ea2",
+    "gold": "#a8793a",
+    "good": "#2f7a4b",
+    "bad": "#c23a2c",
+    "grid": "rgba(14, 26, 64, 0.12)",
 }
 DARK = {
     "bg": "#0b0f0a",
@@ -30,8 +30,8 @@ DARK = {
     "bad": "#ff6b4a",
     "grid": "rgba(168, 240, 160, 0.12)",
 }
-COOPERATE = "#4f7a3a"
-DEFECT = "#a8321e"
+COOPERATE = "#2f7a4b"
+DEFECT = "#c23a2c"
 MONO = "IBM Plex Mono, ui-monospace, Menlo, monospace"
 PIXEL = "VT323, IBM Plex Mono, monospace"
 
@@ -54,8 +54,8 @@ def retro_css() -> None:
         "body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999999;"
         " background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 3px); }"
         if p is DARK else
-        ".stApp { background-image: radial-gradient(rgba(43,33,24,0.05) 1px, transparent 1px);"
-        " background-size: 4px 4px; }"
+        ".stApp { background-image: repeating-linear-gradient(180deg, rgba(60,90,160,0.035) 0 32px,"
+        " transparent 32px 64px); background-attachment: local; }"
     )
     press = "cubic-bezier(.2,.9,.3,1.4)"
     css = f"""
@@ -144,7 +144,7 @@ h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.02em; }}
 [data-testid='stSidebarNavLink'] {{ transition: transform .1s {press}, padding-left .1s; position: relative; }}
 [data-testid='stSidebarNavLink']:hover {{ transform: translateX(4px); }}
 [data-testid='stSidebarNavLink']:hover::before {{ content: '▶'; position: absolute; left: -4px; font-size: .6rem;
-  color: {accent}; top: 50%; transform: translateY(-50%); animation: blinkcaret .8s steps(1) infinite; }}
+  color: #c99a5b; top: 50%; transform: translateY(-50%); animation: blinkcaret .8s steps(1) infinite; }}
 [data-testid='stSidebarNavLink']:active {{ transform: translateX(6px) scale(.97); }}
 @keyframes blinkcaret {{ 50% {{ opacity: 0; }} }}
 
@@ -152,7 +152,7 @@ h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.02em; }}
   background: {paper}; border: 2px solid {ink}; box-shadow: 5px 5px 0 {ink}; overflow-x: auto; overflow-y: hidden; }}
 .katex-display > .katex {{ font-size: 1.28em; color: {p['text']}; }}
 .katex-display::before {{ content: 'ƒ(x)'; position: absolute; top: 0; left: 0; padding: .1rem .5rem;
-  background: {accent}; color: #fff8e8; font: 600 .7rem/1.4 {MONO}; letter-spacing: .08em;
+  background: {accent}; color: #f3f5fa; font: 600 .7rem/1.4 {MONO}; letter-spacing: .08em;
   border-right: 2px solid {ink}; border-bottom: 2px solid {ink}; }}
 
 .chip-new {{ animation: chip .28s {press} 1; }}

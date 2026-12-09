@@ -83,7 +83,7 @@ def _book(x: int, ink: str, text: str, muted: str, accent: str) -> str:
             cells.append(
                 f"<rect class='cell' style='animation-delay:{1.2 + 0.04 * (i * 5 + j):.2f}s' "
                 f"x='{bx + 40 + j * 20}' y='{by + 120 + i * 14}' width='16' height='10' "
-                f"fill='{COOPERATE if c == 'C' else DEFECT}' stroke='#fff8e8' stroke-width='1'/>")
+                f"fill='{COOPERATE if c == 'C' else DEFECT}' stroke='#f3f5fa' stroke-width='1'/>")
     return (
         f"<g class='float' style='animation-delay:.6s'>"
         f"<rect x='{bx + 7}' y='{by + 7}' width='{bw}' height='{bh}' fill='{ink}'/>"
@@ -152,12 +152,12 @@ def title_graphic() -> str:
     style = f"""
     <style>
       .gfx text {{ font-family: 'G Mono', monospace; }}
-      .gfx .tab {{ font: 700 13px 'G Mono', monospace; fill: #fff8e8; letter-spacing: .08em; }}
+      .gfx .tab {{ font: 700 13px 'G Mono', monospace; fill: #f3f5fa; letter-spacing: .08em; }}
       .gfx .big {{ font-family: 'G Pixel', monospace; font-size: 30px; fill: {p['text']}; letter-spacing: .04em; }}
       .gfx .small {{ font: 700 12.5px 'G Mono', monospace; }}
       .gfx .label {{ font: 700 11px 'G Mono', monospace; letter-spacing: .08em; }}
-      .gfx .cover {{ font-family: 'G Pixel', monospace; font-size: 27px; fill: #fff8e8; letter-spacing: .04em; }}
-      .gfx .cover-s {{ font: 700 11px 'G Mono', monospace; fill: #fff8e8; letter-spacing: .12em; }}
+      .gfx .cover {{ font-family: 'G Pixel', monospace; font-size: 27px; fill: #f3f5fa; letter-spacing: .04em; }}
+      .gfx .cover-s {{ font: 700 11px 'G Mono', monospace; fill: #f3f5fa; letter-spacing: .12em; }}
       .gfx .arrow {{ font-size: 22px; }}
       .gfx .edge {{ stroke-dasharray: 260; stroke-dashoffset: 260; animation: gdraw .9s ease-out forwards; }}
       .gfx .node, .gfx .cell {{ transform-box: fill-box; transform-origin: center; opacity: 0;
