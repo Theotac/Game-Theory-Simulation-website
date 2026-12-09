@@ -31,26 +31,28 @@ tournaments, and every sentence that states a result is written from the compute
 
 ## Evolutionary finance
 
-A second sidebar group (`app_pages/evolutionary_finance/`, model in `src/market_engine.py`) asks one question:
-does the ranking of Axelrod's strategies change when the same 19 machines play an anonymous, simultaneous,
-aggregate game instead of pairwise matches, and does the replicator dynamic select the same winners?
+A second sidebar group (`app_pages/evolutionary_finance/`) follows the thesis proposal: a trading framework in
+which Axelrod's machines become trading rules. **It is an illustrative demo, not the thesis simulation**: 7 rules,
+200 seeded paths (seed 42) of 100 periods, and every page says so.
 
-Three measurements, same machines and payoffs (T = 5, R = 3, P = 1, S = 0):
-
-- **A. Pairwise tournament**: the round robin of the tournament page, 200 rounds, self-play included.
-- **B. Pairwise replicator**: shares x_i, fitness f_i = Σ_j x_j s(i, j), with s from the exact match engine.
-- **C. Aggregate market**: every round each machine plays C or D knowing only its own history and a public
-  signal (C if at least half cooperated last round). It is paid q·T + (1 − q)·P for D and q·R + (1 − q)·S
-  for C, q being the cooperation share of everyone else. Fitness is the mean over 200 rounds; machines restart
-  every generation. The stochastic machines use seeds 0 to 19 and every number is the mean over seeds.
+Market model (Financial Economics Guide, UZH FS 2026, pp. 1 and 2): one stock with supply 1 and cash with gross
+return R_f. The price blends an exogenous price with the crowd's clearing price,
+q_t = (1 − ε) q^exo + ε Σ λⁱ wⁱ (a modelling choice), and is solved together with the wealths each period. The
+market's "move" is u_t = 1[R_t ≥ R_f]; a machine's C means in the stock. Model logic is in `src/trading_engine.py`
+(pure, no Streamlit), shared page pieces in `src/trading_ui.py`.
 
 | Page | What it shows |
 |---|---|
-| **The market** | The question, the three measurements, the rules of the market and the payoff table. |
-| **Market selection** | B and C side by side (generations, starting shares), final shares, ranks under A, B and C, Spearman ρ, winners and verdicts. |
-| **Interactions** | The public signal over one run, and one history read as a partner's move versus the public majority. |
-| **Payoffs** | Expected payoff of C and D against the crowd as a function of q, with the pairwise payoffs at q = 0 and 1. |
-| **Robustness** | Three starting presets × 50 or 200 rounds per generation: winners and rank correlations. |
+| **Theory** | Proposal sections 1 to 4: market model, zero-sum relative wealth, price impact, efficient benchmark, the machine-to-rule mapping, the momentum family (L = 1 is Tit for Tat) and the simulation design. |
+| **Experiments** | Choose ε ∈ {0, 0.1, 0.5} and run: validation panel, mean growth per rule relative to the market with standard errors, and H1 and H2 judged by a 2-standard-error rule. |
+| **Results** | Wealth shares over time and a table of final shares and growth. Hidden if validation fails. |
+| **Robustness** | Starting composition, momentum lookback L ∈ {1, 3, 12} and dividend volatility σ ∈ {0.05, 0.1, 0.2}. |
+| **Baseline** | The pairwise tournament (A) against the anonymous aggregate game (C, `src/market_engine.py`): Spearman ρ over all 19 machines. |
+| **Limitations** | What the demo leaves out. |
+
+Validation on every run: the zero-sum identity |Σ sᵢ αᵢ| < 1e-9, the market portfolio's growth
+|g(λ^M, λ^M)| < 1e-9, and the number of rules that beat the market by more than 2 standard errors at ε = 0
+(reported, not hidden).
 
 ## How to run it
 
@@ -76,8 +78,8 @@ Tests: `pip install -r requirements-dev.txt`, then `pytest`.
   computed by doubling). `play` simulates single games for the Play page. Also: the tournament, the
   replicator dynamics, the eventual cycle of two deterministic machines, the Green–Porter formulas and
   the Bayesian belief of Grim.
-- `src/state.py`: the settings shared by the pages, the machine builder, the cached tournament and the cached
-  market runs.
+- `src/state.py`: the settings shared by the pages, the machine builder, the cached tournament, the cached
+  aggregate-game runs and the cached trading demo runs.
 - `src/style.py`, `src/charts.py`, `src/layout.py`, `.streamlit/config.toml`: the retro look: printout
   paper and ink in light mode, a green-phosphor terminal in dark mode, IBM Plex Mono and VT323 fonts,
   square corners and hard shadows.

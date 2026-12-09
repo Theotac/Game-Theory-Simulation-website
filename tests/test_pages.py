@@ -2,9 +2,10 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 PAGES = ["app_pages/home.py", "app_pages/machines.py", "app_pages/tournament.py", "app_pages/evolution.py",
-         "app_pages/theory_hub.py", "app_pages/evolutionary_finance/market.py",
-         "app_pages/evolutionary_finance/selection.py", "app_pages/evolutionary_finance/interactions.py",
-         "app_pages/evolutionary_finance/payoffs.py", "app_pages/evolutionary_finance/robustness.py"]
+         "app_pages/theory_hub.py", "app_pages/evolutionary_finance/theory.py",
+         "app_pages/evolutionary_finance/experiments.py", "app_pages/evolutionary_finance/results.py",
+         "app_pages/evolutionary_finance/robustness.py", "app_pages/evolutionary_finance/baseline.py",
+         "app_pages/evolutionary_finance/limitations.py"]
 HUB = "app_pages/theory_hub.py"
 
 
@@ -64,3 +65,15 @@ def test_head_to_head_replay():
     next(b for b in at.button if b.label == "Replay").click().run()
     assert not at.exception, at.exception
     assert any(m.label == "Mutual cooperation" for m in at.metric)
+
+
+@pytest.mark.parametrize("eps", [0.0, 0.1, 0.5])
+def test_trading_demo_runs(eps):
+    at = app()
+    at.session_state["keep_trd_eps"] = eps
+    at.session_state["keep_trd_ran"] = True
+    at.switch_page("app_pages/evolutionary_finance/experiments.py").run()
+    assert not at.exception, at.exception
+    assert not any("Validation failed" in e.value for e in at.error)
+    at.switch_page("app_pages/evolutionary_finance/results.py").run()
+    assert not at.exception, at.exception

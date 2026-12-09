@@ -79,3 +79,19 @@ def market_runs(preset: str, generations: int, rounds: int):
     b = me.pairwise_replicator(a.scores, start, generations)
     c = me.aggregate_replicator(start, generations, rounds)
     return a.mean_scores(), b, c
+
+
+# ---------- Evolutionary finance: trading demo (src/trading_engine.py) ----------
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def trading_run(eps: float, sigma: float, lookback: int, composition: str, paths: int, periods: int, seed: int):
+    """One seeded demo run. Every parameter is part of the cache key."""
+    from src import trading_engine as te
+    return te.simulate(te.Config(eps, sigma, lookback, composition, paths, periods, seed))
+
+
+def trading_demo(eps: float, sigma: float | None = None, lookback: int | None = None, composition: str | None = None):
+    from src import trading_engine as te
+    return trading_run(float(eps), float(te.SIGMA if sigma is None else sigma),
+                       int(te.LOOKBACK if lookback is None else lookback), composition or te.EQUAL,
+                       te.PATHS, te.PERIODS, te.SEED)
