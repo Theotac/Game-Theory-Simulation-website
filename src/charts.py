@@ -9,8 +9,10 @@ from src.strategies import NAMES, Machine, dot
 from src.style import COOPERATE, DARK, DEFECT, LIGHT, MONO, palette, theme_type
 
 LABEL_SIZE = 11
+# One colour per machine (19 machines, so no two share a colour).
 RETRO = ["#a8793a", "#2f7a4b", "#2f6f73", "#3d5a80", "#8c5a8a", "#c23a2c", "#5d7a99", "#e07b1f", "#6b6b3a",
-         "#3a5a40", "#7a8fa8", "#2b4ea2"]
+         "#3a5a40", "#7a8fa8", "#2b4ea2", "#d4a72c", "#7b3f61", "#4f9d8f", "#9c6644", "#c77d9a", "#5b4b8a",
+         "#8a9a5b"]
 
 
 def _template(p: dict) -> go.layout.Template:
@@ -127,21 +129,38 @@ def heatmap(names: list[str], matrix: np.ndarray, decimals: int = 1, zmin=None, 
     return fig
 
 
-def evolution(path: np.ndarray, names: list[str]) -> go.Figure:
+def evolution(path: np.ndarray, names: list[str], height: int = 520, legend: bool = True) -> go.Figure:
     fig = go.Figure()
     generations = np.arange(path.shape[0])
     for k in np.argsort(-path[-1], kind="stable"):
         name = names[k]
         fig.add_trace(go.Scatter(
-            x=generations, y=path[:, k], name=name, stackgroup="one", mode="lines", line_shape="hv",
-            line=dict(width=0.8, color=palette()["bg"]), fillcolor=strategy_color(name),
+            x=generations, y=path[:, k], name=name, stackgroup="one", mode="lines",
+            line=dict(width=0.6, color=palette()["bg"]), fillcolor=strategy_color(name),
             hovertemplate=f"{name}: %{{y:.1%}}<extra></extra>",
         ))
     fig.update_yaxes(tickformat=".0%", range=[0, 1], title="Share of the population")
-    fig.update_xaxes(title="Generation")
-    _layout(fig, height=460, legend=True)
-    fig.update_layout(hovermode="x unified", margin=dict(l=10, r=10, t=30, b=90))
+    fig.update_xaxes(title="Generation", range=[0, generations[-1]])
+    _layout(fig, height=height, legend=legend)
+    # Legend below the plot with fixed-width entries: the width does not depend on when the web font loads,
+    # so names never run into each other, and the plot makes room for as many rows as the legend needs.
+    fig.update_layout(
+        hovermode="x unified", margin=dict(l=10, r=10, t=30, b=10),
+        legend=dict(orientation="h", yref="paper", y=-0.14, yanchor="top", x=0, xanchor="left",
+                    entrywidth=210, entrywidthmode="pixels", traceorder="normal"),
+    )
     return fig
+
+
+def legend_html(names: list[str]) -> str:
+    """One shared legend (machine colours) for several charts side by side."""
+    p = palette()
+    items = "".join(
+        f"<span style='display:inline-flex;align-items:center;gap:6px;width:210px;margin:2px 0'>"
+        f"<span style='width:24px;height:6px;background:{strategy_color(n)};flex:none'></span>{n}</span>"
+        for n in names)
+    return (f"<div style='display:flex;flex-wrap:wrap;column-gap:8px;font:12px {MONO};color:{p['text']}'>"
+            f"{items}</div>")
 
 
 def lines(x, series: dict, x_title: str, y_title: str, height: int = 360, vlines=(), y_format: str | None = None,

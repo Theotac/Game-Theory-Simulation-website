@@ -28,13 +28,14 @@ names = list(me.NAMES)
 left, right = st.columns(2, gap="large")
 with left:
     st.subheader("B. Pairwise", anchor=False)
-    charts.show(charts.evolution(path_b, names))
+    charts.show(charts.evolution(path_b, names, height=420, legend=False))
     st.markdown(me.extinction_text(path_b, names, generations))
 with right:
     st.subheader("C. Aggregate market", anchor=False)
-    charts.show(charts.evolution(path_c, names))
+    charts.show(charts.evolution(path_c, names, height=420, legend=False))
     st.markdown(me.extinction_text(path_c, names, generations))
-st.caption(f"{me.ROUNDS} rounds per generation. Market shares are the mean over seeds "
+st.html(charts.legend_html([names[k] for k in np.argsort(-path_c[-1], kind="stable")]))
+st.caption(f"Same colour per machine in both charts. {me.ROUNDS} rounds per generation. Market shares are the mean over seeds "
            f"{me.SEEDS[0]} to {me.SEEDS[-1]}.")
 
 section("01", "Rankings", "rankings")
