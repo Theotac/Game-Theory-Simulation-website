@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      APP_URL: https://game-theory-tichy.streamlit.app/
+      APP_URL: https://axelrodcompetition.streamlit.app/
       APP_TITLE: Axelrod meets Evolutionary Finance
     steps:
       - uses: actions/setup-python@v5

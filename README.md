@@ -3,11 +3,13 @@
 By **Theodor Tichy**. A Streamlit app about Robert Axelrod's Prisoner's Dilemma
 tournaments, in the same style as [Can you beat the market?](https://beatthemarket.streamlit.app).
 
-**Live:** [https://game-theory-tichy.streamlit.app](https://game-theory-tichy.streamlit.app) ·
+**Live:** [https://axelrodcompetition.streamlit.app](https://axelrodcompetition.streamlit.app) ·
 **Running locally:** [http://localhost:8501](http://localhost:8501)
 
-A GitHub Action (`.github/workflows/keep-awake.yml`) visits the live app every 4 hours so Streamlit
-Community Cloud never puts it to sleep.
+A GitHub Action (`.github/workflows/keep-awake.yml`) opens the live app in a headless browser every hour so
+Streamlit Community Cloud never puts it to sleep. If the app is asleep anyway it presses the wake-up button,
+and if the app still does not load the run fails and GitHub sends an email. The action also re-enables itself
+on every run, because GitHub switches off scheduled workflows after 60 days without commits.
 
 In 1980 Robert Axelrod invited game theorists to send in programs that would play
 the repeated Prisoner's Dilemma against each other. The shortest one, Tit for Tat,
