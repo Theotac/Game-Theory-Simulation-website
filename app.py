@@ -20,8 +20,8 @@ EVOFIN = [
     st.Page("app_pages/evolutionary_finance/market.py", title="The market", url_path="evofin"),
     st.Page("app_pages/evolutionary_finance/selection.py", title="Market selection", url_path="evofin-selection"),
     st.Page("app_pages/evolutionary_finance/interactions.py", title="Interactions", url_path="evofin-interactions"),
-    st.Page("app_pages/evolutionary_finance/dilemma.py", title="Investment dilemma", url_path="evofin-dilemma"),
-    st.Page("app_pages/evolutionary_finance/impact.py", title="Impact test", url_path="evofin-impact"),
+    st.Page("app_pages/evolutionary_finance/payoffs.py", title="Payoffs", url_path="evofin-payoffs"),
+    st.Page("app_pages/evolutionary_finance/robustness.py", title="Robustness", url_path="evofin-robustness"),
 ]
 HIDDEN = [st.Page(legal.legal, title="Legal", url_path="legal", visibility="hidden")]
 

@@ -60,3 +60,22 @@ def tournament(machines: tuple[Machine, ...], rules: engine.Rules = engine.Rules
 
 def current_tournament() -> engine.Tournament:
     return tournament(lineup(), rules())
+
+
+# ---------- Evolutionary finance: pairwise vs aggregate (src/market_engine.py) ----------
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def market_pairwise(rounds: int) -> engine.Tournament:
+    from src import market_engine as me
+    return me.pairwise(rounds)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def market_runs(preset: str, generations: int, rounds: int):
+    """Returns (A scores, B path, C run) for one setting. Every argument is part of the cache key."""
+    from src import market_engine as me
+    start = me.starting_shares(preset)
+    a = market_pairwise(rounds)
+    b = me.pairwise_replicator(a.scores, start, generations)
+    c = me.aggregate_replicator(start, generations, rounds)
+    return a.mean_scores(), b, c
