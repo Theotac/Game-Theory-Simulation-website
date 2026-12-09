@@ -1,19 +1,34 @@
 # Streamlit Community Cloud puts an app to sleep after 12 hours without visitors.
-# Every 4 hours a headless browser opens the app (a real visit, websocket included)
-# and presses the "get this app back up" button if the app is asleep anyway.
+# Every hour a headless browser opens the app (a real visit, websocket included),
+# presses the "get this app back up" button if the app is asleep anyway, and fails
+# the run (so GitHub emails you) if the app still does not load.
+#
+# GitHub often skips scheduled runs, which is why this runs hourly: a few skipped
+# runs still leave the app visited well inside the 12 hours. GitHub also turns off
+# scheduled workflows after 60 days without commits; the last step re-enables this
+# workflow on every run so that never happens.
 name: Keep the Streamlit app awake
 
 on:
   schedule:
-    - cron: "17 */4 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
 
 jobs:
   visit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       APP_URL: https://game-theory-tichy.streamlit.app/
+      APP_TITLE: Axelrod meets Evolutionary Finance
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -22,17 +37,47 @@ jobs:
       - name: Visit the app
         shell: python
         run: |
-          import os
+          import os, sys
           from playwright.sync_api import sync_playwright
+
+          url, title = os.environ["APP_URL"], os.environ["APP_TITLE"]
+
+          def app_is_up(page) -> bool:
+              # The app runs inside an iframe on *.streamlit.app; look for its title in any frame.
+              for frame in page.frames:
+                  try:
+                      if frame.get_by_text(title).count():
+                          return True
+                  except Exception:
+                      pass
+              return False
+
           with sync_playwright() as p:
-              page = p.chromium.launch().new_page()
-              page.goto(os.environ["APP_URL"], wait_until="domcontentloaded", timeout=60000)
-              page.wait_for_timeout(8000)
-              wake = page.get_by_role("button", name="get this app back up")
-              if wake.count():
-                  print("App was asleep, waking it up")
-                  wake.first.click()
-                  page.wait_for_timeout(90000)
-              else:
-                  page.wait_for_timeout(20000)
-              print("Visited", page.url)
+              browser = p.chromium.launch()
+              for attempt in range(1, 4):
+                  page = browser.new_page()
+                  try:
+                      page.goto(url, wait_until="domcontentloaded", timeout=60000)
+                      page.wait_for_timeout(10000)
+                      wake = page.get_by_role("button", name="get this app back up")
+                      if wake.count():
+                          print("App was asleep, waking it up")
+                          wake.first.click()
+                      for _ in range(18):  # up to 3 minutes for the app to boot
+                          if app_is_up(page):
+                              print(f"App is up (attempt {attempt})")
+                              page.wait_for_timeout(15000)  # stay a moment, like a visitor
+                              sys.exit(0)
+                          page.wait_for_timeout(10000)
+                  except Exception as error:
+                      print(f"Attempt {attempt} failed: {error}")
+                  finally:
+                      page.close()
+              print("The app did not load after 3 attempts")
+              sys.exit(1)
+
+      - name: Keep this scheduled workflow enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable"
