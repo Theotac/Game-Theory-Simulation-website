@@ -86,6 +86,34 @@ h1, h2, h3 {{ text-transform: uppercase; letter-spacing: 0.02em; }}
 [data-testid='stBaseButton-tertiary']:active {{ transform: scale(.94) !important; box-shadow: none !important; }}
 @keyframes ping {{ from {{ opacity: 1; transform: scale(.9); }} to {{ opacity: 0; transform: scale(1.15); }} }}
 
+.st-key-hub_tabs [data-testid='stButtonGroup'] > div {{ gap: 14px; flex-wrap: wrap; }}
+.st-key-hub_tabs [data-testid='stButtonGroup'] button {{ font-family: {PIXEL}; font-size: 1.45rem; letter-spacing: .06em;
+  text-transform: uppercase; padding: .55rem 1.25rem; min-height: 3.1rem; border: 2.5px solid {ink} !important;
+  border-radius: 0 !important; background: {paper}; color: {ink}; box-shadow: 5px 5px 0 {ink}; margin: 0 !important; }}
+.st-key-hub_tabs [data-testid='stButtonGroup'] button:hover {{ transform: translate(-2px, -2px); box-shadow: 7px 7px 0 {ink};
+  background: {p['surface_alt']}; }}
+.st-key-hub_tabs [data-testid='stButtonGroup'] button[aria-checked='true'] {{ background: {accent} !important; color: #ffd166 !important;
+  box-shadow: 2px 2px 0 {ink}; transform: translate(3px, 3px); }}
+.st-key-hub_tabs [data-testid='stButtonGroup'] button[aria-checked='true'] p,
+.st-key-hub_tabs [data-testid='stButtonGroup'] button[aria-checked='true'] span {{ color: #ffd166 !important; }}
+.st-key-hub_tabs [data-testid='stButtonGroup'] button p {{ font-size: 1.45rem; }}
+.st-key-hub_tabs [data-testid='stButtonGroup'] button [data-testid='stIconMaterial'] {{ font-size: 1.5rem; }}
+
+div[class*='st-key-pc_on_'] {{ border: 2.5px solid {accent} !important; box-shadow: 4px 4px 0 {accent};
+  background: color-mix(in srgb, {accent} 9%, {paper}); transition: transform .12s {press}, box-shadow .12s {press}; }}
+div[class*='st-key-pc_off_'] {{ border: 2px dashed {p['muted']} !important; background: transparent; opacity: .78;
+  transition: transform .12s {press}, opacity .12s; }}
+div[class*='st-key-pc_off_']:hover {{ opacity: 1; transform: translate(-2px, -2px); }}
+div[class*='st-key-pc_'] .stButton button {{ font-family: {PIXEL}; font-size: 1.3rem; text-transform: none;
+  letter-spacing: .02em; justify-content: flex-start; min-height: 2.6rem; }}
+div[class*='st-key-pc_'] .stButton button p {{ font-size: 1.18rem; line-height: 1.1; }}
+div[class*='st-key-pc_'] [data-testid='stCaptionContainer'] {{ min-height: 2.6em; }}
+.st-key-presets .stButton button {{ font-family: {PIXEL}; font-size: 1.3rem; padding: .45rem 1.05rem; min-height: 2.9rem; }}
+.st-key-presets .stButton button p {{ font-size: 1.3rem; }}
+.st-key-run_btn button {{ font-family: {PIXEL}; padding: .7rem 2rem; min-height: 3.6rem; box-shadow: 6px 6px 0 {ink}; }}
+.st-key-run_btn button p {{ font-size: 1.9rem; letter-spacing: .06em; }}
+.st-key-run_btn button [data-testid='stIconMaterial'] {{ font-size: 2rem; }}
+
 [data-testid='stButtonGroup'] button {{ transition: transform .08s {press}, background-color .12s; }}
 [data-testid='stButtonGroup'] button:hover {{ transform: translateY(-2px); }}
 [data-testid='stButtonGroup'] button:active {{ transform: translateY(1px) scale(.94); }}
