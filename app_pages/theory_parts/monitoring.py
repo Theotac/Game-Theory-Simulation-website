@@ -4,13 +4,14 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from src import charts, engine, state
+from src import charts, engine, state, story
 from src.layout import pct, section
 from src.strategies import BY_NAME, CLASSIC, NAMES
 
 pay = state.payoffs() if not state.payoffs().problems() else engine.Payoffs()
 T, R, P, S = pay.T, pay.R, pay.P, pay.S
 f = "{:g}".format
+STORY_HEIGHT = 720   # fixed frame: the scene scales to fit inside, so nothing is cut off
 SELF = ["Tit for Tat", "Win-Stay Lose-Shift", "Generous Tit for Tat", "Tit for Two Tats", "Grudger"]
 
 
@@ -34,6 +35,8 @@ def noisy_tournaments(errors: tuple[float, ...], payoffs: engine.Payoffs) -> pd.
 
 
 st.markdown("You don't see the other's move, only a **signal** of it, and signals can lie.")
+st.iframe(story.story_html("noise"), height=STORY_HEIGHT)
+st.space("small")
 a, b = st.columns(2, gap="medium")
 with a, st.container(border=True, height="stretch", key="card_public"):
     st.markdown("**Public monitoring**")

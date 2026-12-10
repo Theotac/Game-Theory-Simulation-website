@@ -5,13 +5,17 @@ from pathlib import Path
 import streamlit as st
 
 PARTS = {"Theory": "theory.py", "Imperfect monitoring": "monitoring.py", "Play": "play.py"}
+ICONS = {"Theory": ":material/menu_book:", "Imperfect monitoring": ":material/visibility_off:",
+         "Play": ":material/sports_esports:"}
 HERE = Path(__file__).parent / "theory_parts"
 
 st.title("Theory and imperfect monitoring")
 st.session_state.setdefault("keep_hub", "Theory")
 if st.session_state["keep_hub"] is None:
     st.session_state["keep_hub"] = "Theory"
-choice = st.segmented_control("Part", list(PARTS), key="keep_hub", label_visibility="collapsed")
+with st.container(key="hub_tabs"):
+    choice = st.segmented_control("Part", list(PARTS), key="keep_hub", label_visibility="collapsed",
+                                  format_func=lambda part: f"{ICONS[part]} {part}")
 st.space("small")
 
 part = choice or "Theory"

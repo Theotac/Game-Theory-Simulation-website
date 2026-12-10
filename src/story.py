@@ -23,11 +23,12 @@ def _fonts() -> str:
     )
 
 
-def story_html() -> str:
+def story_html(which: str = "main") -> str:
+    """which: 'main' for the tournament story, 'noise' for imperfect monitoring."""
     p = palette()
     html = TEMPLATE.read_text(encoding="utf-8")
     for key, value in {
-        "__FONTS__": _fonts(), "__TEXT__": p["text"], "__INK__": p["border"], "__SURFACE__": p["surface"],
+        "__FONTS__": _fonts(), "__STORY__": which, "__TEXT__": p["text"], "__INK__": p["border"], "__SURFACE__": p["surface"],
         "__SURFACE_ALT__": p["surface_alt"], "__ACCENT__": p["accent"], "__MUTED__": p["muted"],
     }.items():
         html = html.replace(key, value)

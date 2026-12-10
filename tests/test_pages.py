@@ -62,7 +62,7 @@ def test_head_to_head_replay():
     at.selectbox(key="h2h_a").select("Win-Stay Lose-Shift").run()
     at.selectbox(key="h2h_b").select("Always Defect").run()
     next(b for b in at.button if b.label == "New run").click().run()
-    next(b for b in at.button if b.label == "Replay").click().run()
+    next(b for b in at.button if b.label == "Play the game").click().run()
     assert not at.exception, at.exception
     assert any(m.label == "Mutual cooperation" for m in at.metric)
 
