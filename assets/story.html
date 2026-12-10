@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+__FONTS__
+  * { box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body { margin: 0; background: transparent; font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; color: __TEXT__; }
+  #wrap { position: absolute; inset: 0 8px 10px 0; display: flex; flex-direction: column; overflow: hidden;
+          border: 2.5px solid __INK__; background: __SURFACE__; box-shadow: 7px 7px 0 __INK__; }
+  #box { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #0e1a40;
+         border-bottom: 2.5px solid __INK__; overflow: hidden; }
+  #stage { position: relative; line-height: 0; }
+  canvas { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #ov { position: absolute; inset: 0; pointer-events: none; font-family: 'S Pixel', monospace; line-height: 1.05; }
+  .tag { position: absolute; transform: translate(-50%, 0); color: #f3f5fa; text-shadow: 2px 2px 0 #0e1a40;
+         letter-spacing: .05em; white-space: nowrap; }
+  .bubble { position: absolute; transform: translate(-50%, -100%); background: #f3f5fa; color: #0e1a40;
+            border: 2px solid #0e1a40; box-shadow: 3px 3px 0 #0e1a40; padding: .35em .5em; white-space: normal;
+            text-align: center; }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -.7em; width: .55em; height: .55em;
+                   background: #f3f5fa; border: 2px solid #0e1a40; transform: translateX(-50%); }
+  .stamp { position: absolute; transform: translate(-50%, -50%) rotate(-12deg); color: #c23a2c; border: .12em solid #c23a2c;
+           padding: 0 .3em; letter-spacing: .08em; background: rgba(243,245,250,.85); animation: slam .25s ease-out; }
+  .banner { position: absolute; left: 50%; transform: translate(-50%, -50%); background: #0e1a40; color: #ffd166;
+            border: 2px solid #ffd166; padding: .15em .6em; letter-spacing: .08em; white-space: nowrap; }
+  .score { position: absolute; top: 3%; left: 50%; transform: translateX(-50%); background: rgba(14,26,64,.85);
+           color: #f3f5fa; border: 2px solid #f3f5fa; padding: .1em .6em; white-space: nowrap; letter-spacing: .05em; }
+  @keyframes slam { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.2); opacity: 0; } }
+  .cap { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 12px 28px 6px; display: flex; flex-direction: column; justify-content: center;
+         align-items: center; text-align: center; font-family: 'S Pixel', monospace; font-size: clamp(17px, 2.3vw, 25px);
+         line-height: 1.22; letter-spacing: .01em; }
+  .cap .body { max-width: 34em; }
+  .cap.probe { position: absolute; left: 0; top: 0; visibility: hidden; flex: none; min-height: 0; height: auto; overflow: visible; }
+  .cap b { color: __ACCENT__; font-weight: 400; }
+  .cap .t { color: __MUTED__; font: 600 11px 'S Mono', ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 10px; }
+  .cap table { border-collapse: collapse; margin: 14px auto 2px; font: 600 12.5px 'S Mono', ui-monospace, monospace; }
+  .cap td, .cap th { border: 2px solid __INK__; padding: 4px 10px; text-align: center; }
+  .cap th { font-weight: 600; background: __SURFACE_ALT__; }
+  #ctl { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 18px 12px; flex-wrap: wrap; }
+  button { font: 600 13px 'S Mono', ui-monospace, monospace; color: #f3f5fa; background: __ACCENT__; border: 2px solid __INK__;
+           box-shadow: 3px 3px 0 __INK__; padding: 5px 12px; cursor: pointer; }
+  button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 __INK__; }
+  .dots { display: flex; gap: 6px; margin-left: auto; }
+  .dot { width: 14px; height: 14px; border: 2px solid __INK__; background: transparent; cursor: pointer; padding: 0; box-shadow: none; }
+  .dot.on { background: __ACCENT__; }
+</style></head>
+<body>
+<div id="wrap">
+  <div id="box"><div id="stage"><canvas id="c" width="320" height="180"></canvas><div id="ov"></div></div></div>
+  <div id="cap" class="cap"></div>
+  <div id="ctl">
+    <button id="back" title="Previous scene">◀ Back</button>
+    <button id="play" title="Play or pause">❚❚ Pause</button>
+    <button id="next" title="Next scene">Next ▶</button>
+    <button id="again" title="Start again">↺ Replay</button>
+    <div class="dots" id="dots"></div>
+  </div>
+</div>
+<script>
+(() => {
+const W = 320, H = 180;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+g.imageSmoothingEnabled = false;
+const ov = document.getElementById('ov'), cap = document.getElementById('cap');
+
+// ---------- sprites (one character = one pixel) ----------
+const COLORS = {
+  K: '#14141c', H: '#5a3a22', h: '#24160c', S: '#e8b48a', s: '#c98e66', G: '#0b0b10', g: '#3a4a6a',
+  C: '#b8925a', c: '#8a6a3c', B: '#4a3420', P: '#2b2b38', F: '#14141c',
+  Q: '#6b6f7a', q: '#44474f', M: '#4a2f1a', E: '#14141c', R: '#c23a2c', U: '#2b4ea2', u: '#e9edf5', J: '#3d5a80',
+  Y: '#ffd166', y: '#a8793a', W: '#f3f5fa', D: '#c23a2c', O: '#2f7a4b',
+  A: '#f4e9c1', a: '#cdb979', N: '#17171f', x: '#2c2c38', Z: '#2e3a4f', z: '#1d2636', V: '#7d818c', I: '#121218', i: '#3c3c48',
+  m: '#4a2f1a', n: '#7a4f2a', e: '#2b6cc4', t: '#1c1c22', v: '#9aa0ab', d: '#4a6fa5', f: '#e6ebf2', r: '#6a3418', p: '#b06a34',
+};
+const BOB = [
+  '.......A.AA.....',
+  '.....AAAAAAA....',
+  '....AAaAAAAAA...',
+  '....AAAAAAaAA...',
+  '....aSSSSSSa....',
+  '....SaaSSaaS....',
+  '....SWeSSWeS....',
+  '....SSSSSSSS....',
+  '....SSSSsSSS....',
+  '.....SSSssS.....',
+  '......SSSS......',
+  '......NNNN......',
+  '.....NNNNNN.....',
+  '....NNNNNNNN....',
+  '...NNNNNNNNNN...',
+  '...NNNNNNNNNN...',
+  '...NNxNNNNxNN...',
+  '...NNxNNNNxNN...',
+  '...NNxNNNNxNN...',
+  '...NNxNNNNxNN...',
+  '...SN.NNNN.NS...',
+  '.....NNNNNN.....',
+  '....VVVVVVVV....',
+  '....VVV..VVV....',
+  '....VVV..VVV....',
+  '....VVV..VVV....',
+  '....VVV..VVV....',
+  '....VVV..VVV....',
+  '....IiI..IiI....',
+  '....III..III....',
+  '...IIII..IIII...',
+];
+const JOHN = [
+  '.....KKKKKK.....',
+  '....KKKKKKKK....',
+  '....KKKKKKKK....',
+  '....KSSSSSSK....',
+  '....SKKSSKKS....',
+  '....SWESSWES....',
+  '....SSSSSSSS....',
+  '....SSSssSSS....',
+  '....SSSSSSSS....',
+  '.....SSssSS.....',
+  '......SSSS......',
+  '.....GWWWWG.....',
+  '....GGWWWWGG....',
+  '...GGGWWWWGGG...',
+  '...GGgWWWWgGG...',
+  '...GGgWWWWgGG...',
+  '...GGgWWWWgGG...',
+  '...GGgWWWWgGG...',
+  '...GGgWWWWgGG...',
+  '...SGggggggGS...',
+  '.....dddddd.....',
+  '....dddddddd....',
+  '....ddd..ddd....',
+  '....ddd..ddd....',
+  '....ddd..ddd....',
+  '....ddd..ddd....',
+  '....ddd..ddd....',
+  '....ddd..ddd....',
+  '....ddd..ddd....',
+  '....FFF..FFF....',
+  '...FFFf..fFFF...',
+];
+const JOHN_PAL = { S: '#8d5a3b', s: '#6e4329', K: '#121214', E: '#14141c', W: '#eef0f4', G: '#3f5a3a', g: '#2e4429',
+                   d: '#26324a', F: '#f3f5fa', f: '#b9bfcb' };
+const TROPHY = [
+  '.YYYYYYYYYY.',
+  'YYYYYYYYYYYY',
+  'Y.YYYYYYYY.Y',
+  'Y.YYYYYYYY.Y',
+  '.YYYYYYYYYY.',
+  '..YYYYYYYY..',
+  '....YYYY....',
+  '.....YY.....',
+  '.....YY.....',
+  '...yyyyyy...',
+  '..yyyyyyyy..',
+];
+// ---------- the contestants: one head each on a shared body ----------
+const BODY = [
+  '.....SSSSSS.....',
+  '...TTTTXXTTTT...',
+  '..TTTTTXXTTTTT..',
+  '.TTTTTTXXTTTTTT.',
+  '.TTTTTTXXTTTTTT.',
+  '.TTTTTTTTTTTTTT.',
+  '.STTTTTTTTTTTTS.',
+  '..TTTTTTTTTTTT..',
+  '...LLLLLLLLLL...',
+  '...LLLL..LLLL...',
+  '...LLLL..LLLL...',
+  '...LLLL..LLLL...',
+  '..FFFFF..FFFFF..',
+];
+const HEADS = {
+  saint: ['....YYYYYYYY....', '...Y........Y...', '....YYYYYYYY....', '................', '....hhhhhhhh....', '...hSSSSSSSSh...',
+          '...SSESSSSESS...', '...SSSSSSSSSS...', '...SSKSSSSKSS...', '....SSKKKKSS....'],
+  shark: ['..R..........R..', '..RR........RR..', '...RRhhhhhhRR...', '...hhhhhhhhhh...', '...SSSSSSSSSS...',
+          '...SKKSSSSKKS...', '...SSESSSSESS...', '...SSSSSSSSSS...', '....SKKKKKKS....'],
+  grump: ['.....kkkkkk.....', '....kkkkkkkk....', '....kkkkkkkk....', '..kkkkkkkkkkkk..', '...wSSSSSSSSw...',
+          '...SKKKSSKKKS...', '...SSESSSSESS...', '...SSSSSSSSSS...', '....SSKKKKSS....', '....SKSSSSKS....'],
+  monk:  ['.......O........', '.....OOOOOO.....', '....OOOOOOOO....', '...OOOOOOOOOO...', '...SSSSSSSSSS...',
+          '...SSSSSSSSSS...', '...SKKSSSSKKS...', '...SSSSSSSSSS...', '....SKSSSSKS....', '.....SKKKKS.....'],
+  fox:   ['....oooooooo....', '...oooooooooo...', '..oooooooooooo..', '...oSSSSSSSSo...', '...SSEESSKKSS...',
+          '...SSSSSSSSSS...', '...SSSSSSSKKS...', '....SSSSSSSS....'],
+};
+const person = head => HEADS[head].concat(BODY);
+const JOHN_DEMO = ['C', 'C', 'D', 'C', 'C', 'D', 'D', 'C', 'C', 'C'];
+const CAST = [
+  { name: 'ALWAYS COOPERATE', short: 'SAINT', rows: person('saint'), pal: { T: '#f3f5fa', X: '#ffd166', L: '#cdd6e6', h: '#a8793a' },
+    say: 'I ALWAYS TRUST YOU.', play: () => 'C',
+    text: '<b>Always Cooperate</b>, the saint. Cooperates every round, whatever you do. Wonderful to meet, and very easy to exploit.' },
+  { name: 'ALWAYS DEFECT', short: 'SHARK', rows: person('shark'), pal: { T: '#2b2b38', X: '#c23a2c', L: '#14141c' },
+    say: 'I NEVER TRUST ANYONE.', play: () => 'D',
+    text: '<b>Always Defect</b>, the shark. Defects every round. It can never be fooled, but nobody wants to cooperate with it either.' },
+  { name: 'TIT FOR TAT', short: 'BOB', rows: BOB, pal: null,
+    say: 'I START NICE. THEN I DO WHAT YOU DID.', play: (k, opp) => (k === 0 ? 'C' : opp[k - 1]),
+    text: '<b>Tit for Tat</b>, that is Bob. Cooperates first, then copies your last move. Nice, quick to hit back, and quick to forgive.' },
+  { name: 'GRUDGER', short: 'GRUDGER', rows: person('grump'), pal: { T: '#6b4a2a', X: '#3a2412', L: '#44474f', k: '#2a2a30', w: '#b8bcc6' },
+    say: 'CROSS ME ONCE AND IT IS OVER.', play: (k, opp) => (opp.slice(0, k).includes('D') ? 'D' : 'C'),
+    text: '<b>Grudger</b>, the old man. Cooperates until you defect once, then defects for ever. Nice, but never forgives.' },
+  { name: 'TIT FOR TWO TATS', short: 'CALM', rows: person('monk'), pal: { T: '#6b6f7a', X: '#44474f', L: '#44474f' },
+    say: 'ONCE IS A MISTAKE. TWICE IS A HABIT.', play: (k, opp) => (k >= 2 && opp[k - 1] === 'D' && opp[k - 2] === 'D' ? 'D' : 'C'),
+    text: '<b>Tit for Two Tats</b>, the calm one. Only hits back after two defections in a row. Very forgiving, a little too patient.' },
+  { name: 'JOSS', short: 'JOSS', rows: person('fox'), pal: { T: '#6a4a9a', X: '#f3f5fa', L: '#2b2b38', o: '#d9772b' },
+    say: 'LIKE BOB, BUT I SNEAK IN A BETRAYAL.', play: (k, opp) => (k === 0 ? 'C' : k === 4 ? 'D' : opp[k - 1]),
+    text: '<b>Joss</b>, the fox. Plays like Tit for Tat, but one time in ten it defects for no reason. Here it sneaks one in at round 5.' },
+];
+CAST.forEach(c => { c.moves = JOHN_DEMO.map((_, k) => c.play(k, JOHN_DEMO)); });
+const castX = k => 22 + k * 48;
+const INTRO = 3.5, SPOT = 6;
+function lineup(t, focus, dimAll) {
+  rect(0, 0, W, H, '#0e1a40');
+  for (const [x, y] of STARS) if (y < 50 && (x + Math.floor(t * 2)) % 7) rect(x, y, 1, 1, '#cdd6e6');
+  rect(0, 122, W, 58, '#1b2038'); rect(0, 122, W, 2, '#4b587a');
+  CAST.forEach((c, k) => {
+    const x = castX(k), on = k === focus;
+    if (on) { g.fillStyle = 'rgba(255,209,102,0.16)';
+      g.beginPath(); g.moveTo(x + 10, 0); g.lineTo(x + 22, 0); g.lineTo(x + 42, 124); g.lineTo(x - 10, 124); g.fill(); }
+    g.globalAlpha = on || (focus < 0 && !dimAll) ? 1 : 0.35;
+    const hop = on ? Math.round(Math.abs(Math.sin(t * 3)) * -2) : 0;
+    sprite(c.rows, x, 122 - c.rows.length * 2 + hop, 2, false, c.pal);
+    g.globalAlpha = 1;
+  });
+}
+const GLYPH = {
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+};
+function sprite(rows, x, y, s = 2, flip = false, pal = null) {
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    for (let j = 0; j < r.length; j++) {
+      const ch = r[flip ? r.length - 1 - j : j];
+      if (ch === '.') continue;
+      g.fillStyle = (pal && pal[ch]) || COLORS[ch];
+      g.fillRect(Math.round(x + j * s), Math.round(y + i * s), s, s);
+    }
+  }
+}
+const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const bobH = BOB.length * 2, johnH = JOHN.length * 2;
+
+// ---------- backgrounds ----------
+const STARS = Array.from({ length: 40 }, (_, k) => [(k * 97) % W, (k * 53) % 70]);
+function street(t, lights) {
+  rect(0, 0, W, H, '#0e1a40');
+  rect(0, 60, W, 40, '#13214d');
+  for (const [x, y] of STARS) if ((x + Math.floor(t * 2)) % 7) rect(x, y, 1, 1, '#cdd6e6');
+  const blocks = [[0, 70, 46], [46, 52, 38], [84, 80, 50], [190, 60, 44], [234, 44, 40], [274, 72, 46]];
+  for (const [x, y, w] of blocks) {
+    rect(x, y, w, 148 - y, '#0a1230');
+    for (let wy = y + 8; wy < 140; wy += 12) for (let wx = x + 6; wx < x + w - 6; wx += 10)
+      if ((wx * 7 + wy * 3) % 5 === 0) rect(wx, wy, 4, 5, '#ffd166');
+  }
+  rect(150, 70, 3, 78, '#4b587a'); rect(144, 66, 15, 5, '#4b587a'); rect(146, 71, 11, 3, '#ffd166');
+  g.fillStyle = 'rgba(255,209,102,0.10)';
+  g.beginPath(); g.moveTo(146, 74); g.lineTo(157, 74); g.lineTo(185, 148); g.lineTo(118, 148); g.fill();
+  rect(0, 148, W, 32, '#2a2f45'); rect(0, 148, W, 2, '#4b587a');
+  for (let x = 6; x < W; x += 26) rect(x, 163, 12, 2, '#6b6f7a');
+  if (lights) {
+    const red = Math.floor(t * 4) % 2 === 0;
+    g.fillStyle = red ? 'rgba(194,58,44,0.16)' : 'rgba(43,78,162,0.20)';
+    g.fillRect(0, 0, W, H);
+    // police car at the left kerb
+    rect(14, 130, 70, 14, '#e9edf5'); rect(26, 120, 42, 11, '#e9edf5');
+    rect(30, 122, 15, 8, '#6f9bff'); rect(48, 122, 16, 8, '#6f9bff');
+    rect(14, 136, 70, 3, '#2b4ea2'); rect(80, 132, 4, 3, '#ffd166'); rect(14, 132, 3, 3, '#c23a2c');
+    for (const wx of [24, 64]) { rect(wx, 141, 12, 8, '#14141c'); rect(wx + 4, 144, 4, 3, '#6b6f7a'); }
+    rect(40, 115, 7, 5, red ? '#ff6b4a' : '#5a1a14'); rect(48, 115, 7, 5, red ? '#1a2a5a' : '#6f9bff');
+    g.fillStyle = red ? 'rgba(255,107,74,0.25)' : 'rgba(111,155,255,0.25)';
+    g.fillRect(red ? 30 : 46, 105, 20, 14);
+  }
+}
+function rooms(t, wallY = 0) {
+  for (const [x0, lamp] of [[0, 80], [164, 242]]) {
+    rect(x0, 0, 156, 148, '#2a3152');
+    for (let y = 10; y < 148; y += 14) rect(x0, y, 156, 1, '#252b49');
+    rect(x0, 148, 156, 32, '#1b2038');
+    const sway = Math.sin(t * 1.4 + x0) * 3;
+    rect(lamp + sway * 0.3, 0, 1, 26, '#6b6f7a');
+    rect(lamp - 7 + sway * 0.6, 26, 15, 6, '#14141c'); rect(lamp - 3 + sway * 0.6, 32, 7, 2, '#ffd166');
+    g.fillStyle = 'rgba(255,209,102,0.13)';
+    g.beginPath(); g.moveTo(lamp - 4 + sway * 0.6, 34); g.lineTo(lamp + 4 + sway * 0.6, 34);
+    g.lineTo(lamp + 40 + sway * 2, 150); g.lineTo(lamp - 40 + sway * 2, 150); g.fill();
+    rect(lamp - 22, 128, 44, 5, '#5a3a22'); rect(lamp - 20, 133, 3, 15, '#3a2412'); rect(lamp + 17, 133, 3, 15, '#3a2412');
+  }
+  wall(wallY);
+}
+function wall(y) {
+  rect(156, y, 8, H, '#4a3420');
+  for (let k = 0; k < H; k += 6) rect(156 + ((k / 6) % 2) * 4, y + k, 4, 1, '#2a1a10');
+  rect(155, y, 1, H, '#14141c'); rect(164, y, 1, H, '#14141c');
+}
+function face(t, hx, lx) {
+  rect(0, 0, W, H, '#2a3152');
+  for (let y = 10; y < 148; y += 14) rect(0, y, W, 1, '#252b49');
+  rect(0, 148, W, 32, '#1b2038');
+  rect(130, 0, 1, 20, '#6b6f7a'); rect(160, 0, 1, 20, '#6b6f7a'); rect(190, 0, 1, 20, '#6b6f7a');
+  for (const x of [124, 154, 184]) { rect(x, 20, 13, 5, '#14141c'); rect(x + 3, 25, 7, 2, '#ffd166'); }
+  g.fillStyle = 'rgba(255,209,102,0.10)';
+  g.beginPath(); g.moveTo(120, 27); g.lineTo(200, 27); g.lineTo(250, 150); g.lineTo(70, 150); g.fill();
+  rect(136, 124, 48, 6, '#5a3a22'); rect(138, 130, 3, 18, '#3a2412'); rect(179, 130, 3, 18, '#3a2412');
+  const bob = k => Math.round(Math.sin(t * 2 + k) * 0.8);
+  sprite(BOB, hx, 148 - bobH + bob(0));
+  sprite(JOHN, lx, 148 - johnH + bob(1), 2, false, JOHN_PAL);
+}
+function card(x, y, move, reveal) {          // reveal 0..1: 0 = back, 1 = face
+  const w = 18, h = 24, open = reveal >= 0.5, k = Math.abs(Math.cos(reveal * Math.PI));
+  const cw = Math.max(1, Math.round(w * k)), cx = x + (w - cw) / 2;
+  rect(cx, y, cw, h, '#14141c');
+  rect(cx + 1, y + 1, Math.max(0, cw - 2), h - 2, open ? (move === 'C' ? '#2f7a4b' : '#c23a2c') : '#2b4ea2');
+  if (open && cw > 12) {
+    const gl = GLYPH[move];
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) if (gl[i][j] === '#') rect(cx + (cw - 10) / 2 + j * 2, y + 5 + i * 2, 2, 2, '#f3f5fa');
+  } else if (!open) {
+    for (let i = 3; i < h - 3; i += 4) rect(cx + 3, y + i, Math.max(0, cw - 6), 1, '#6f9bff');
+  }
+}
+
+// ---------- the repeated game: Bob plays Tit for Tat ----------
+const JOHN_MOVES = ['C', 'C', 'D', 'C', 'C', 'C', 'C', 'C', 'C', 'C'];
+const BOB_MOVES = JOHN_MOVES.map((_, k) => (k === 0 ? 'C' : JOHN_MOVES[k - 1]));
+const PAY = { CC: [3, 3], CD: [0, 5], DC: [5, 0], DD: [1, 1] };
+const ROUND = 1.9;
+function totals(n) {
+  let a = 0, b = 0;
+  for (let k = 0; k < n; k++) { const [x, y] = PAY[BOB_MOVES[k] + JOHN_MOVES[k]]; a += x; b += y; }
+  return [a, b];
+}
+
+// ---------- overlay helpers (crisp text over the pixels) ----------
+const pos = (x, y) => `left:${(x / W) * 100}%;top:${(y / H) * 100}%;`;
+const tag = (x, y, text) => `<div class="tag" style="${pos(x, y)}">${text}</div>`;
+const bubble = (x, y, text, w = 34) => `<div class="bubble" style="${pos(x, y)}width:${w}%">${text}</div>`;
+const stamp = (x, y, text) => `<div class="stamp" style="${pos(x, y)}">${text}</div>`;
+const banner = (y, text) => `<div class="banner" style="top:${(y / H) * 100}%">${text}</div>`;
+
+const YEARS = `<table><tr><th></th><th>John stays silent</th><th>John talks</th></tr>
+<tr><th>Bob stays silent</th><td>1 year each</td><td>Bob 5 years, John free</td></tr>
+<tr><th>Bob talks</th><td>Bob free, John 5 years</td><td>3 years each</td></tr></table>`;
+
+// ---------- scenes ----------
+const SCENES = [
+  { title: 'Caught', dur: 7,
+    text: 'Night. <b>Bob</b> and <b>John</b> are caught together. The police are sure they did the big job, but they can only prove a small one.',
+    draw(t) { street(t, true); const b = Math.round(Math.sin(t * 3) * 0.8);
+      sprite(BOB, 112, 148 - bobH + b); sprite(JOHN, 176, 148 - johnH - b, 2, false, JOHN_PAL); },
+    over() { return tag(128, 75, 'BOB') + tag(192, 75, 'JOHN'); } },
+  { title: 'Separated', dur: 7,
+    text: 'The police put them in <b>separate rooms</b>. They cannot talk to each other, and neither knows what the other will say.',
+    draw(t) { const y = Math.min(0, -H + t * 260); rooms(t, y); sprite(BOB, 64, 148 - bobH); sprite(JOHN, 226, 148 - johnH, 2, false, JOHN_PAL); },
+    over(t) { return t > 0.9 ? tag(80, 75, 'BOB') + tag(242, 75, 'JOHN') : ''; } },
+  { title: 'The offer', dur: 10,
+    text: 'Each one hears the same offer. <b>Talk</b> and betray your partner, or <b>stay silent</b>. What you get depends on what the other one does.',
+    extra: YEARS,
+    draw(t) { rooms(t); sprite(BOB, 64, 148 - bobH); sprite(JOHN, 226, 148 - johnH, 2, false, JOHN_PAL); },
+    over(t) { return t > 0.6 ? bubble(80, 78, 'TALK OR STAY SILENT?', 26) + bubble(242, 78, 'TALK OR STAY SILENT?', 26) : ''; } },
+  { title: 'Thinking', dur: 11,
+    text: 'Bob thinks it through. <b>If John stays silent</b>, talking gets Bob out free instead of 1 year. <b>If John talks</b>, talking gets Bob 3 years instead of 5. Either way, talking is better for Bob. John thinks exactly the same.',
+    draw(t) { rooms(t); sprite(BOB, 64, 148 - bobH); sprite(JOHN, 226, 148 - johnH, 2, false, JOHN_PAL); },
+    over(t) {
+      if (t < 0.5) return '';
+      const first = t < 5.5;
+      const say = who => first ? `IF ${who} STAYS SILENT:<br>I TALK, I GO FREE<br>(NOT 1 YEAR)`
+                               : `IF ${who} TALKS:<br>I TALK, I GET 3 YEARS<br>(NOT 5)`;
+      return bubble(80, 78, say('JOHN'), 36) + bubble(242, 78, say('BOB'), 36);
+    } },
+  { title: 'The dilemma', dur: 10,
+    text: 'Both talk: <b>3 years each</b>. Had both stayed silent, they would have got 1 year each. Each one did what was best alone, and both end up worse off. <b>That is the Prisoner\'s Dilemma.</b>',
+    draw(t) { rooms(t); sprite(BOB, 64, 148 - bobH); sprite(JOHN, 226, 148 - johnH, 2, false, JOHN_PAL); },
+    over(t) {
+      let s = '';
+      if (t > 0.8) s += stamp(80, 52, 'TALK') + stamp(242, 52, 'TALK');
+      if (t > 2.6) s += banner(30, '3 YEARS EACH');
+      if (t > 4.6) s += banner(160, 'SILENCE WOULD HAVE MEANT 1 YEAR EACH');
+      return s;
+    } },
+  { title: 'Face to face', dur: 9,
+    text: 'Now change one thing: they <b>meet again and again</b>. No wall. They sit face to face, and each round both show a card <b>at the same moment</b>, so both see what the other chose. From here we count points: <b>3 each</b> for cooperating, <b>5 and 0</b> when one defects, <b>1 each</b> when both defect.',
+    draw(t) {
+      const k = Math.min(1, Math.max(0, (t - 1.2) / 2.2));
+      if (t < 1.2) { rooms(t, -t * 160); sprite(BOB, 64, 148 - bobH); sprite(JOHN, 226, 148 - johnH, 2, false, JOHN_PAL); return; }
+      face(t, 64 + (104 - 64) * k, 226 + (186 - 226) * k);
+    },
+    over(t) { return t > 3.6 ? tag(120, 75, 'BOB') + tag(202, 75, 'JOHN') : ''; } },
+  { title: 'Round after round', dur: JOHN_MOVES.length * ROUND + 3.5,
+    text: '', extra: '',
+    caption(t) {
+      const N = JOHN_MOVES.length, done = Math.max(0, Math.min(N, Math.floor((t - 0.9) / ROUND) + 1));
+      const [a, b] = totals(done), n = Math.min(N, Math.floor(t / ROUND) + 1);
+      if (t > N * ROUND) return `After ${N} rounds: Bob <b>${a}</b>, John <b>${b}</b>. Bob never scores more than John in a single round, yet ends up level: cooperation pays when you meet again.`;
+      if (n <= 2) return `Round ${n}. Both cooperate: <b>3 points each</b>.`;
+      if (n === 3) return 'Round 3. <b>John defects</b> to grab 5 points. Bob cooperated, so he gets 0. And he sees it.';
+      if (n === 4) return 'Round 4. Bob <b>pays it back once</b>: he defects. John is back to cooperating, so this time John gets 0.';
+      return `Round ${n}. John keeps cooperating, so Bob <b>forgives</b>. Back to 3 points each, every round.`;
+    },
+    draw(t) {
+      face(t, 104, 186);
+      const r = Math.min(JOHN_MOVES.length - 1, Math.floor(t / ROUND)), local = t - r * ROUND;
+      const reveal = t > JOHN_MOVES.length * ROUND ? 1 : Math.min(1, Math.max(0, (local - 0.5) / 0.4));
+      card(111, 44, BOB_MOVES[r], reveal); card(193, 44, JOHN_MOVES[r], reveal);
+      const done = Math.floor((t - 0.9) / ROUND) + 1;
+      for (let k = 0; k < Math.min(done, JOHN_MOVES.length); k++) {
+        const x = 160 - JOHN_MOVES.length * 6 + k * 12;
+        rect(x, 156, 10, 7, BOB_MOVES[k] === 'C' ? '#2f7a4b' : '#c23a2c');
+        rect(x, 165, 10, 7, JOHN_MOVES[k] === 'C' ? '#2f7a4b' : '#c23a2c');
+      }
+    },
+    over(t) {
+      const done = Math.max(0, Math.min(JOHN_MOVES.length, Math.floor((t - 0.9) / ROUND) + 1));
+      const [a, b] = totals(done);
+      const r = Math.min(JOHN_MOVES.length, Math.floor(t / ROUND) + 1);
+      return `<div class="score">ROUND ${r} · BOB ${a} · JOHN ${b}</div>` + tag(120, 75, 'BOB') + tag(202, 75, 'JOHN')
+           + (done ? tag(160 - JOHN_MOVES.length * 6 - 8, 154, 'B') + tag(160 - JOHN_MOVES.length * 6 - 8, 163, 'J') : '');
+    } },
+  { title: 'The contestants', dur: INTRO + CAST.length * SPOT,
+    text: '',
+    caption(t) {
+      if (t < INTRO) return 'Bob\'s way of playing is one strategy among many. Here are the main ones. Each plays the same 10 rounds against John, who defects in rounds 3, 6 and 7.';
+      return CAST[Math.min(CAST.length - 1, Math.floor((t - INTRO) / SPOT))].text;
+    },
+    draw(t) {
+      const f = t < INTRO ? -1 : Math.min(CAST.length - 1, Math.floor((t - INTRO) / SPOT));
+      lineup(t, f, false);
+      if (f < 0) return;
+      const c = CAST[f], shown = Math.min(10, Math.floor((t - INTRO - f * SPOT) / 0.35));
+      for (let k = 0; k < shown; k++) {
+        const x = 106 + k * 12;
+        rect(x, 140, 10, 8, c.moves[k] === 'C' ? '#2f7a4b' : '#c23a2c');
+        rect(x, 152, 10, 8, JOHN_DEMO[k] === 'C' ? '#2f7a4b' : '#c23a2c');
+      }
+    },
+    over(t) {
+      if (t < INTRO) return t > 0.8 ? banner(150, 'MEET THE CONTESTANTS') : '';
+      const f = Math.min(CAST.length - 1, Math.floor((t - INTRO) / SPOT)), c = CAST[f], x = castX(f) + 16;
+      const shown = Math.min(10, Math.floor((t - INTRO - f * SPOT) / 0.35));
+      let me = 0, them = 0;
+      for (let k = 0; k < shown; k++) { const [a, b] = PAY[c.moves[k] + JOHN_DEMO[k]]; me += a; them += b; }
+      const bx = Math.max(56, Math.min(264, x));
+      const nm = c.name.split(' ').length > 2 ? c.name.replace(/ (\S+ \S+)$/, '<br>$1') : c.name;
+      return `<div class="tag" style="${pos(x, 125)}font-size:.8em;text-align:center">${nm}</div>`
+        + bubble(bx, 122 - c.rows.length * 2 - 6, c.say, 34)
+        + `<div class="tag" style="${pos(100, 139)}transform:translate(-100%,0)">${c.short}</div>` + `<div class="tag" style="${pos(100, 151)}transform:translate(-100%,0)">JOHN</div>`
+        + (shown ? `<div class="score">${c.name} ${me} · JOHN ${them}</div>` : '');
+    } },
+  { title: 'Axelrod', dur: 12,
+    text: 'This is <b>Axelrod\'s tournament</b>, 1980: computer programs instead of people, 200 rounds a game, everyone against everyone. The winner was the simplest one, Bob\'s <b>Tit for Tat</b>. It never beat anyone in a single game. It won because others kept cooperating with it.',
+    draw(t) {
+      rect(0, 0, W, H, '#0e1a40');
+      for (let i = 0; i < 15; i++) {
+        const a = (i / 15) * Math.PI * 2 + t * 0.15, x = 160 + Math.cos(a) * 140, y = 48 + Math.sin(a) * 34;
+        rect(x - 3, y - 3, 6, 6, i % 3 ? '#2f7a4b' : '#c23a2c');
+      }
+      rect(0, 148, W, 32, '#1b2038');
+      g.globalAlpha = 0.55;
+      const spots = [12, 50, 88, 206, 252];
+      CAST.filter(c => c.rows !== BOB).forEach((c, k) => sprite(c.rows, spots[k], 148 - c.rows.length * 2, 2, false, c.pal));
+      g.globalAlpha = 1;
+      sprite(BOB, 128, 148 - bobH); sprite(JOHN, 166, 148 - johnH, 2, false, JOHN_PAL);
+      const up = t > 1.5 ? Math.round(Math.sin(t * 3) * 1.5) : 0;
+      if (t > 1.5) sprite(TROPHY, 132, 48 + up, 2);
+    },
+    over(t) { return t > 2.5 ? banner(164, 'TIT FOR TAT WINS') : ''; } },
+];
+
+// ---------- player ----------
+let scene = 0, start = performance.now(), playing = true, pausedAt = 0, lastOver = null, lastCap = null, visible = false;
+const dots = document.getElementById('dots');
+SCENES.forEach((s, k) => { const d = document.createElement('button'); d.className = 'dot'; d.title = s.title;
+  d.onclick = () => go(k); dots.appendChild(d); });
+function go(k) { scene = (k + SCENES.length) % SCENES.length; start = performance.now(); pausedAt = 0; lastOver = lastCap = null;
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i === scene)); }
+function elapsed() { return playing && visible ? (performance.now() - start) / 1000 : pausedAt; }
+function setPlaying(p) {
+  if (p === playing) return;
+  if (p) start = performance.now() - pausedAt * 1000; else pausedAt = (performance.now() - start) / 1000;
+  playing = p; document.getElementById('play').textContent = p ? '❚❚ Pause' : '▶ Play';
+}
+document.getElementById('back').onclick = () => go(scene - 1);
+document.getElementById('next').onclick = () => go(scene + 1);
+document.getElementById('again').onclick = () => { go(0); setPlaying(true); };
+document.getElementById('play').onclick = () => setPlaying(!playing);
+const box = document.getElementById('box'), stage = document.getElementById('stage'), wrap = document.getElementById('wrap');
+const probe = document.createElement('div');
+probe.className = 'cap probe';
+wrap.appendChild(probe);
+function tallestCaption() {
+  probe.style.width = wrap.clientWidth + 'px';
+  let most = 0;
+  SCENES.forEach((s, k) => {
+    const bodies = s.caption ? Array.from({ length: Math.ceil(s.dur * 2) + 1 }, (_, i) => s.caption(i / 2)) : [s.text];
+    for (const b of bodies) { probe.innerHTML = capHTML(k, b, true); most = Math.max(most, probe.offsetHeight); }
+  });
+  probe.innerHTML = '';
+  return most;
+}
+let fitting = false;
+function fit() {
+  if (fitting) return;
+  fitting = true;
+  const ctl = document.getElementById('ctl').offsetHeight, bw = wrap.clientWidth;
+  const h = Math.max(110, Math.min(bw * 9 / 16, wrap.clientHeight - ctl - tallestCaption() - 4));
+  const w = Math.min(bw, h * 16 / 9);
+  box.style.height = h + 'px';
+  stage.style.width = w + 'px'; stage.style.height = w * 9 / 16 + 'px';
+  ov.style.fontSize = (w / W) * 7.2 + 'px';
+  fitting = false;
+}
+document.fonts && document.fonts.ready.then(fit);
+new ResizeObserver(fit).observe(wrap);
+fit();
+new IntersectionObserver(es => es.forEach(e => {
+  const was = visible; visible = e.isIntersecting;
+  if (visible && !was) start = performance.now() - pausedAt * 1000;
+  if (!visible && was) pausedAt = (performance.now() - start) / 1000;
+}), { threshold: 0.35 }).observe(stage);
+
+function capHTML(k, body, withExtra) {
+  const s = SCENES[k];
+  return `<div class="t">Scene ${k + 1} of ${SCENES.length} · ${s.title}</div><div class="body">${body}</div>${withExtra && s.extra ? s.extra : ''}`;
+}
+function typed(html, t) {            // typewriter over the text, never cutting inside a tag
+  const n = Math.floor(t * 70); let out = '', count = 0;
+  for (let i = 0; i < html.length && count < n; i++) {
+    if (html[i] === '<') { const j = html.indexOf('>', i); out += html.slice(i, j + 1); i = j; continue; }
+    out += html[i]; count++;
+  }
+  return out;
+}
+let lastDraw = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!visible || now - lastDraw < 33) return;
+  lastDraw = now;
+  const s = SCENES[scene], t = elapsed();
+  s.draw(Math.max(0, t));
+  const o = s.over ? s.over(t) : '';
+  if (o !== lastOver) { ov.innerHTML = o; lastOver = o; }
+  const body = s.caption ? s.caption(t) : typed(s.text, t);
+  const full = s.caption || typed(s.text, t).length >= s.text.length;
+  const c = capHTML(scene, body, full);
+  if (c !== lastCap) { cap.innerHTML = c; lastCap = c; }
+  if (playing && visible && t > s.dur && scene < SCENES.length - 1) go(scene + 1);
+  else if (playing && visible && t > s.dur) setPlaying(false);
+}
+go(0);
+requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

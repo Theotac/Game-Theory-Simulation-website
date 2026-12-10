@@ -185,6 +185,6 @@ def title_graphic() -> str:
     ) + "</style>"
     return (f"<!DOCTYPE html><html><head><meta charset='utf-8'>{fonts}</head>"
             f"<body style='margin:0;background:transparent;overflow:hidden'>"
-            f"<div class='gfx' style='width:100%'>{style}<svg viewBox='0 0 {W} {H}' width='100%' "
+            f"<div class='gfx' style='width:100%;height:100vh'>{style}<svg viewBox='0 0 {W} {H}' width='100%' height='100%' "
             f"xmlns='http://www.w3.org/2000/svg' role='img' aria-label='Robert Axelrod, his book The Complexity of "
             f"Cooperation, and a round-robin tournament of 15 programs'>{body}</svg></div></body></html>")

@@ -3,9 +3,12 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from src import charts, cover, engine, state
+from src import charts, cover, engine, state, story
 from src.layout import SOURCE, hero, ordinal, section
 from src.strategies import BY_NAME, CLASSIC
+
+COVER_HEIGHT = 470   # fixed frame heights: the pictures scale to fit inside, so nothing is cut off or scrolls
+STORY_HEIGHT = 720
 
 ROUNDS, GENERATIONS = 200, 100
 
@@ -23,11 +26,17 @@ st.markdown(
 )
 
 st.space("medium")
-st.iframe(cover.title_graphic(), height="content")
+st.iframe(cover.title_graphic(), height=COVER_HEIGHT)
 
 
 st.space("large")
-section("01", "One round", "game")
+section("01", "Bob and John", "story")
+st.caption("The Prisoner's Dilemma as a story: first one meeting, then the same two, face to face, again and again.")
+st.iframe(story.story_html(), height=STORY_HEIGHT)
+
+
+st.space("large")
+section("02", "One round", "game")
 text, matrix = st.columns([2, 3], gap="large", vertical_alignment="center")
 with text:
     st.markdown("Both choose at once: **cooperate** or **defect**.")
@@ -39,7 +48,7 @@ with matrix:
 
 
 st.space("large")
-section("02", "Strategies are machines", "machines")
+section("03", "Strategies are machines", "machines")
 text, picture = st.columns([3, 2], gap="large", vertical_alignment="center")
 with text:
     st.markdown("Every strategy is a **Moore machine**: a few states, each plays C or D, and arrows say "
@@ -51,7 +60,7 @@ with picture:
 
 
 st.space("large")
-section("03", "The tournament, replayed", "tournament")
+section("04", "The tournament, replayed", "tournament")
 st.caption(f"{n} machines, everyone against everyone, {ROUNDS} rounds. Exact expected scores.")
 charts.show(charts.leaderboard(names, list(result.mean_scores())))
 winner = board.iloc[0]
@@ -64,7 +73,7 @@ st.page_link("app_pages/tournament.py", label="Run your own, and watch any head 
 
 
 st.space("large")
-section("04", "What the winners have in common", "nice")
+section("05", "What the winners have in common", "nice")
 TRAITS = [
     ("Nice", "Never the first to defect."),
     ("Retaliating", "Hits back at once when the other player defects."),
@@ -84,7 +93,7 @@ st.markdown(
 
 
 st.space("large")
-section("05", "Survival of the fittest", "evolution")
+section("06", "Survival of the fittest", "evolution")
 path = engine.evolve(result.scores, GENERATIONS)
 st.caption("Points become offspring: each generation, a machine's share grows with its score.")
 charts.show(charts.evolution(path, names))
@@ -95,7 +104,7 @@ if gone:
 
 
 st.space("large")
-section("06", "When the signals lie", "monitoring")
+section("07", "When the signals lie", "monitoring")
 tft = BY_NAME["Tit for Tat"].machine
 wsls = BY_NAME["Win-Stay Lose-Shift"].machine
 clean = engine.evaluate(tft, tft, engine.Rules(horizon="limit")).score_a
